@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+
+/* Require fonts */
+@font-face {
+    font-family: 'dutch-bold';
+    src: url("./assets/fonts/Dutch 801 Bold Italic.otf");
+}
+
+@font-face {
+    font-family: 'sf-reg';
+    src: url("./assets/fonts/SFPRODISPLAYREGULAR.OTF");
+}
+
+@font-face {
+    font-family: 'sf-medium';
+    src: url("./assets/fonts/SFPRODISPLAYMEDIUM.OTF");
+}
+
+@font-face {
+    font-family: 'sf-bold';
+    src: url("./assets/fonts/SFPRODISPLAYBOLD.OTF");
+}
+
+
+@theme{
+    --font-dutch-bold: 'dutch-bold';
+    --font-sf-reg: 'sf-reg';
+    --font-sf-medium: 'sf-medium';
+    --font-sf-bold: 'sf-bold';
+}
