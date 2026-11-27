@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Khata Tracker — Digital Udhaar Ledger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0A0A0C',
+            surface: '#141417',
+            surfaceElevated: '#1C1C21',
+            limeAccent: '#D9F99D',
+            limeBright: '#A3E635',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+      background-color: #050507;
+      background-image: 
+        radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(244, 63, 94, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, #0E0E12 0%, #050507 100%);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #F5F5F7;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Realistic iPhone 15/16 Pro Titanium Bezel */
+    .iphone-chassis {
+      width: 398px;
+      height: 852px;
+      background: linear-gradient(145deg, #2c2c30 0%, #161618 45%, #27272b 100%);
+      border-radius: 56px;
+      padding: 11px;
+      box-shadow: 
+        0 0 0 1.5px rgba(255, 255, 255, 0.16),
+        0 30px 90px -15px rgba(0, 0, 0, 0.85),
+        0 0 60px rgba(16, 185, 129, 0.07),
+        inset 0 0 3px rgba(255, 255, 255, 0.35);
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+
+    /* Hardware Side Buttons */
+    .hw-btn-left-1 { position: absolute; left: -3px; top: 125px; width: 3px; height: 28px; background: #2c2c30; border-radius: 2px 0 0 2px; }
+    .hw-btn-left-2 { position: absolute; left: -3px; top: 175px; width: 3px; height: 52px; background: #2c2c30; border-radius: 2px 0 0 2px; }
+    .hw-btn-left-3 { position: absolute; left: -3px; top: 240px; width: 3px; height: 52px; background: #2c2c30; border-radius: 2px 0 0 2px; }
+    .hw-btn-right { position: absolute; right: -3px; top: 195px; width: 3px; height: 78px; background: #2c2c30; border-radius: 0 2px 2px 0; }
+
+    .iphone-screen {
+      width: 100%;
+      height: 100%;
+      background-color: #0A0A0C;
+      border-radius: 46px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    /* Ambient Top Glow inside screen */
+    .ambient-glow {
+      position: absolute;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 360px;
+      height: 280px;
+      border-radius: 50%;
+      filter: blur(55px);
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.7s ease;
+    }
+
+    /* Hide Scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Glassmorphism Cards */
+    .glass-card {
+      background: linear-gradient(180deg, rgba(28, 28, 33, 0.78) 0%, rgba(20, 20, 23, 0.88) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-card-subtle {
+      background: rgba(24, 24, 28, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-pill-nav {
+      background: rgba(24, 24, 28, 0.84);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Smooth animations */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .animate-sheet {
+      animation: slideUp 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-view {
+      animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-detail {
+      animation: slideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Responsive scaling for smaller viewports */
+    @media (max-height: 920px) {
+      .iphone-chassis {
+        transform: scale(0.92);
+        margin-top: -18px;
+        margin-bottom: -18px;
+      }
+    }
+    @media (max-height: 820px) {
+      .iphone-chassis {
+        transform: scale(0.84);
+        margin-top: -45px;
+        margin-bottom: -45px;
+      }
+    }
+    @media (max-width: 430px) {
+      body {
+        background: #0A0A0C;
+        padding: 0;
+      }
+      .studio-toolbar {
+        display: none !important;
+      }
+      .iphone-chassis {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+        transform: none !important;
+        margin: 0 !important;
+      }
+      .iphone-screen {
+        border-radius: 0;
+      }
+      .hw-btn-left-1, .hw-btn-left-2, .hw-btn-left-3, .hw-btn-right {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Subtle Studio Prototype Control Bar (Outside iPhone Frame) -->
+  <div class="studio-toolbar mb-3 px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md flex items-center gap-3 text-xs text-zinc-400">
+    <span class="flex items-center gap-1.5 font-medium text-zinc-200">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      Khata Tracker MVP
+    </span>
+    <span class="text-white/15">|</span>
+    <button onclick="toggleAuthPreview()" id="studioAuthBtn" class="hover:text-white transition flex items-center gap-1.5 cursor-pointer">
+      <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
+      <span id="studioAuthLabel">View JWT Auth Screen</span>
+    </button>
+    <span class="text-white/15">|</span>
+    <button onclick="resetDemoData()" class="hover:text-rose-400 transition cursor-pointer">Reset Sample Data</button>
+  </div>
+
+  <!-- iPhone 15/16 Pro Bezel Frame -->
+  <div class="iphone-chassis">
+    <div class="hw-btn-left-1"></div>
+    <div class="hw-btn-left-2"></div>
+    <div class="hw-btn-left-3"></div>
+    <div class="hw-btn-right"></div>
+
+    <div class="iphone-screen" id="iphoneScreen">
+      <!-- Dynamic Top Ambient Glow -->
+      <div id="ambientGlow" class="ambient-glow" style="background: radial-gradient(circle, rgba(16,185,129,0.28) 0%, rgba(16,185,129,0) 72%);"></div>
+
+      <!-- iOS Status Bar & Dynamic Island -->
+      <div class="relative z-30 pt-3.5 pb-2 px-7 flex items-center justify-between text-[13px] font-semibold tracking-tight text-white shrink-0">
+        <span class="tabular-nums">9:41</span>
+        <!-- Dynamic Island -->
+        <div class="w-[116px] h-[32px] bg-black rounded-full flex items-center justify-between px-3 border border-white/[0.06] shadow-inner">
+          <div class="w-2.5 h-2.5 rounded-full bg-[#111827] border border-white/10"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-[#0c1a2e] ring-1 ring-blue-500/30"></div>
+        </div>
+        <!-- Signal, Wifi, Battery -->
+        <div class="flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 12" fill="currentColor">
+            <rect x="0" y="8" width="2.6" height="4" rx="0.8"/>
+            <rect x="4.2" y="5.5" width="2.6" height="6.5" rx="0.8"/>
+            <rect x="8.4" y="3" width="2.6" height="9" rx="0.8"/>
+            <rect x="12.6" y="0.5" width="2.6" height="11.5" rx="0.8"/>
+          </svg>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 12" fill="currentColor">
+            <path d="M8 9.6a1.4 1.4 0 100 2.8 1.4 1.4 0 000-2.8zm-3.6-2.1a5.2 5.2 0 017.2 0l1.1-1.2a6.8 6.8 0 00-9.4 0l1.1 1.2zm-2.5-2.6a8.8 8.8 0 0112.2 0l1.1-1.2a10.4 10.4 0 00-14.4 0l1.1 1.2z"/>
+          </svg>
+          <div class="flex items-center">
+            <div class="w-[22px] h-[11px] rounded-[3.5px] border border-white/40 p-[1.5px] flex items-center">
+              <div class="w-full h-full bg-white rounded-[1.5px]"></div>
+            </div>
+            <div class="w-[1.5px] h-[4px] bg-white/40 rounded-r-sm ml-[1px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Notification Banner (Inside Dynamic Island Area) -->
+      <div id="toastBanner" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-3">
+        <div class="px-3.5 py-1.5 rounded-full bg-zinc-900/95 border border-white/15 shadow-2xl backdrop-blur-xl flex items-center gap-2 text-xs font-medium text-white whitespace-nowrap">
+          <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="toastText">Saved</span>
+        </div>
+      </div>
+
+      <!-- Main App Content Area -->
+      <div id="appRoot" class="relative z-10 flex-1 flex flex-col overflow-hidden">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <!-- Modal / Bottom Sheet Backdrop & Container -->
+      <div id="sheetOverlay" class="hidden absolute inset-0 z-40 bg-black/70 backdrop-blur-sm flex flex-col justify-end transition-opacity">
+        <div id="sheetContent" class="w-full bg-[#151519] border-t border-white/12 rounded-t-[32px] p-5 pb-8 shadow-2xl animate-sheet max-h-[88%] overflow-y-auto no-scrollbar">
+          <!-- Sheet content injected by JS -->
+        </div>
+      </div>
+
+      <!-- iOS Home Indicator -->
+      <div class="relative z-30 h-6 flex items-center justify-center shrink-0 pointer-events-none">
+        <div class="w-[134px] h-[5px] rounded-full bg-white/80"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & DATA MODEL (Strictly following README.md schema)
+    // =========================================================================
+    // User   -> name, email, password (hashed)
+    // Party  -> user, name, phone
+    // Entry  -> user, party, type (GAVE | GOT), amount (in paise), note, date, dueDate, isPaid
+    // =========================================================================
+
+    const TODAY_STR = new Date().toISOString().split('T')[0];
+
+    function offsetDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    const INITIAL_DATA = {
+      user: {
+        id: 'usr_mandeep_01',
+        name: 'Mandeep',
+        email: 'mandeep@khata.app',
+        token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.khata_mvp_jwt'
+      },
+      parties: [
+        { id: 'p_1', name: 'Rajesh Sharma', phone: '9876543210', color: 'from-emerald-500/25 to-teal-600/10 text-emerald-300 border-emerald-500/25' },
+        { id: 'p_2', name: 'Priya Kirana Store', phone: '9811223344', color: 'from-rose-500/25 to-orange-600/10 text-rose-300 border-rose-500/25' },
+        { id: 'p_3', name: 'Amit Verma', phone: '9955443322', color: 'from-sky-500/25 to-indigo-600/10 text-sky-300 border-sky-500/25' },
+        { id: 'p_4', name: 'Suresh Electrician', phone: '9123456789', color: 'from-amber-500/25 to-yellow-600/10 text-amber-300 border-amber-500/25' },
+        { id: 'p_5', name: 'Neha Gupta', phone: '9898981212', color: 'from-purple-500/25 to-fuchsia-600/10 text-purple-300 border-purple-500/25' }
+      ],
+      // Note: README specifies:
+      // "record money you gave (GAVE) or got (GOT)"
+      // In traditional Indian Khata:
+      // - When you GIVE money/goods on credit (GAVE), the party owes you (+ receivable / To Get).
+      // - When you GET money from them (GOT), it settles what they owe or means you owe them (- payable / To Give).
+      // Amounts stored as integers in PAISE (100 paise = ₹1) to avoid floating point errors!
+      entries: [
+        {
+          id: 'e_101',
+          party: 'p_1',
+          type: 'GAVE',
+          amount: 450000, // ₹4,500.00
+          note: 'Monthly milk & ration udhaar',
+          date: offsetDate(-12),
+          dueDate: offsetDate(-2), // OVERDUE by 2 days
+          isPaid: false
+        },
+        {
+          id: 'e_102',
+          party: 'p_1',
+          type: 'GOT',
+          amount: 100000, // ₹1,000.00 partial return
+          note: 'Partial UPI transfer received',
+          date: offsetDate(-5),
+          dueDate: null,
+          isPaid: false
+        },
+        {
+          id: 'e_103',
+          party: 'p_2',
+          type: 'GOT',
+          amount: 185000, // ₹1,850.00 (you took groceries on credit / owe Priya Kirana)
+          note: 'Kitchen essentials & atta bag',
+          date: offsetDate(-6),
+          dueDate: offsetDate(3), // Upcoming in 3 days
+          isPaid: false
+        },
+        {
+          id: 'e_104',
+          party: 'p_3',
+          type: 'GAVE',
+          amount: 220000, // ₹2,200.00
+          note: 'Dinner split & movie tickets UPI',
+          date: offsetDate(-9),
+          dueDate: offsetDate(-1), // OVERDUE by 1 day
+          isPaid: false
+        },
+        {
+          id: 'e_105',
+          party: 'p_4',
+          type: 'GAVE',
+          amount: 150000, // ₹1,500.00
+          note: 'Advance for inverter & wiring work',
+          date: offsetDate(-3),
+          dueDate: offsetDate(5),
+          isPaid: false
+        },
+        {
+          id: 'e_106',
+          party: 'p_5',
+          type: 'GAVE',
+          amount: 120000, // ₹1,200.00
+          note: 'Chai, snacks & cab share',
+          date: offsetDate(-15),
+          dueDate: offsetDate(-7),
+          isPaid: true // Already settled!
+        }
+      ]
+    };
+
+    // Translations (Roadmap feature: Hindi / English toggle)
+    const I18N = {
+      en: {
+        appName: 'Khata',
+        netBalance: 'Net Balance',
+        youWillGet: "You'll Get",
+        youWillGive: "You'll Give",
+        toReceive: 'To Receive',
+        toPay: 'To Pay',
+        overdueAlertTitle: 'Overdue Udhaar Alert',
+        remindBtn: 'Remind',
+        viewOverdue: 'View All',
+        parties: 'Parties',
+        addParty: '+ Party',
+        searchPlaceholder: 'Search name or phone...',
+        filterAll: 'All',
+        filterGet: 'To Get',
+        filterGive: 'To Give',
+        filterOverdue: 'Overdue',
+        settled: 'Settled',
+        overdue: 'Overdue',
+        youGave: 'You Gave',
+        youGot: 'You Got',
+        paid: 'PAID',
+        markPaid: 'Mark Paid',
+        whatsappReminder: 'WhatsApp Reminder',
+        tabKhata: 'Khata',
+        tabOverdue: 'Overdue',
+        tabActivity: 'Activity',
+        recentActivity: 'Recent Ledger Activity',
+        noParties: 'No parties match your filter',
+        addEntry: 'New Khata Entry'
+      },
+      hi: {
+        appName: 'खाता',
+        netBalance: 'कुल बैलेंस',
+        youWillGet: 'आपको मिलेंगे',
+        youWillGive: 'आपको देने हैं',
+        toReceive: 'लेना है',
+        toPay: 'देना है',
+        overdueAlertTitle: 'बकाया उधार रिमाइंडर',
+        remindBtn: 'भेजें',
+        viewOverdue: 'सब देखें',
+        parties: 'पार्टी लिस्ट',
+        addParty: '+ पार्टी',
+        searchPlaceholder: 'नाम या नंबर खोजें...',
+        filterAll: 'सभी',
+        filterGet: 'लेना है',
+        filterGive: 'देना है',
+        filterOverdue: 'बकाया',
+        settled: 'हिसाब बराबर',
+        overdue: 'देय तिथि पार',
+        youGave: 'आपने दिए',
+        youGot: 'आपको मिले',
+        paid: 'चुक्ता',
+        markPaid: 'चुक्ता करें',
+        whatsappReminder: 'व्हाट्सएप रिमाइंडर',
+        tabKhata: 'खाता',
+        tabOverdue: 'बकाया',
+        tabActivity: 'लेन-देन',
+        recentActivity: 'हाल का लेन-देन',
+        noParties: 'कोई पार्टी नहीं मिली',
+        addEntry: 'नया उधार जोड़ें'
+      }
+    };
+
+    let state = {
+      lang: 'en',
+      isAuthenticated: true,
+      authMode: 'login', // 'login' | 'register'
+      activeTab: 'khata', // 'khata' | 'overdue' | 'activity'
+      selectedPartyId: null, // null = main tabs, string = party detail view
+      searchQuery: '',
+      partyFilter: 'all', // 'all' | 'get' | 'give' | 'overdue'
+      user: JSON.parse(JSON.stringify(INITIAL_DATA.user)),
+      parties: JSON.parse(JSON.stringify(INITIAL_DATA.parties)),
+      entries: JSON.parse(JSON.stringify(INITIAL_DATA.entries))
+    };
+
+    function t(key) {
+      return I18N[state.lang][key] || key;
+    }
+
+    // =========================================================================
+    // 2. CORE FINANCIAL CALCULATIONS (Paise Integer Arithmetic)
+    // =========================================================================
+    function formatRupees(paise, showDecimals = false) {
+      const absPaise = Math.abs(Math.round(paise));
+      const rupees = absPaise / 100;
+      return '₹' + rupees.toLocaleString('en-IN', {
+        minimumFractionDigits: showDecimals || absPaise % 100 !== 0 ? 2 : 0,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatPlainAmount(paise) {
+      const absPaise = Math.abs(Math.round(paise));
+      const rupees = absPaise / 100;
+      return absPaise % 100 !== 0 ? rupees.toFixed(2) : String(rupees);
+    }
+
+    function isEntryOverdue(entry) {
+      if (entry.isPaid || !entry.dueDate) return false;
+      return entry.dueDate < TODAY_STR;
+    }
+
+    function formatRelativeDate(dateStr) {
+      if (!dateStr) return '';
+      if (dateStr === TODAY_STR) return 'Today';
+      const d1 = new Date(TODAY_STR);
+      const d2 = new Date(dateStr);
+      const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+      if (diffDays === -1) return 'Yesterday';
+      if (diffDays === 1) return 'Tomorrow';
+      if (diffDays < -1) return `${Math.abs(diffDays)}d ago`;
+      if (diffDays > 1) return `In ${diffDays}d`;
+      return dateStr;
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    }
+
+    // Calculate balance per party from unpaid entries (README: "Balances are never stored. They are calculated from entries")
+    // Positive balance => Party owes user (User will GET)
+    // Negative balance => User owes party (User will GIVE)
+    function getPartyStats(partyId) {
+      const partyEntries = state.entries.filter(e => e.party === partyId);
+      let netPaise = 0;
+      let totalGavePaise = 0;
+      let totalGotPaise = 0;
+      let overdueCount = 0;
+      let overduePaise = 0;
+      let nextDueDate = null;
+
+      partyEntries.forEach(entry => {
+        if (!entry.isPaid) {
+          if (entry.type === 'GAVE') {
+            netPaise += entry.amount;
+            totalGavePaise += entry.amount;
+          } else {
+            netPaise -= entry.amount;
+            totalGotPaise += entry.amount;
+          }
+
+          if (isEntryOverdue(entry)) {
+            overdueCount++;
+            overduePaise += entry.amount;
+          } else if (entry.dueDate && entry.dueDate >= TODAY_STR) {
+            if (!nextDueDate || entry.dueDate < nextDueDate) {
+              nextDueDate = entry.dueDate;
+            }
+          }
+        }
+      });
+
+      return {
+        netPaise,
+        totalGavePaise,
+        totalGotPaise,
+        overdueCount,
+        overduePaise,
+        nextDueDate,
+        entryCount: partyEntries.length
+      };
+    }
+
+    // Global Summary (/api/summary)
+    function getGlobalSummary() {
+      let totalToReceivePaise = 0; // Sum of positive party balances
+      let totalToPayPaise = 0;     // Sum of negative party balances (as positive number)
+      let overdueEntries = [];
+
+      state.parties.forEach(p => {
+        const stats = getPartyStats(p.id);
+        if (stats.netPaise > 0) totalToReceivePaise += stats.netPaise;
+        if (stats.netPaise < 0) totalToPayPaise += Math.abs(stats.netPaise);
+      });
+
+      state.entries.forEach(e => {
+        if (isEntryOverdue(e)) {
+          overdueEntries.push(e);
+        }
+      });
+
+      const netBalancePaise = totalToReceivePaise - totalToPayPaise;
+      const overdueTotalPaise = overdueEntries.reduce((acc, e) => acc + e.amount, 0);
+
+      return {
+        totalToReceivePaise,
+        totalToPayPaise,
+        netBalancePaise,
+        overdueEntries,
+        overdueTotalPaise
+      };
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS & TOAST
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      const dot = document.getElementById('toastDot');
+
+      text.textContent = message;
+      dot.className = `w-2 h-2 rounded-full ${
+        type === 'danger' ? 'bg-rose-400' : type === 'info' ? 'bg-sky-400' : 'bg-emerald-400'
+      }`;
+
+      banner.classList.remove('opacity-0', '-translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-3');
+      }, 2400);
+    }
+
+    function getInitials(name) {
+      return name
+        .split(' ')
+        .map(w => w[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
+    }
+
+    function updateAmbientGlow() {
+      const glow = document.getElementById('ambientGlow');
+      if (!glow) return;
+      if (!state.isAuthenticated) {
+        glow.style.background = 'radial-gradient(circle, rgba(163,230,53,0.22) 0%, rgba(16,185,129,0) 72%)';
+        return;
+      }
+      if (state.selectedPartyId) {
+        const stats = getPartyStats(state.selectedPartyId);
+        if (stats.netPaise < 0) {
+          glow.style.background = 'radial-gradient(circle, rgba(244,63,94,0.26) 0%, rgba(244,63,94,0) 72%)';
+        } else {
+          glow.style.background = 'radial-gradient(circle, rgba(16,185,129,0.26) 0%, rgba(16,185,129,0) 72%)';
+        }
+        return;
+      }
+      const summary = getGlobalSummary();
+      if (summary.netBalancePaise < 0) {
+        glow.style.background = 'radial-gradient(circle, rgba(244,63,94,0.28) 0%, rgba(244,63,94,0) 72%)';
+      } else {
+        glow.style.background = 'radial-gradient(circle, rgba(16,185,129,0.28) 0%, rgba(16,185,129,0) 72%)';
+      }
+    }
+
+    // =========================================================================
+    // 4. RENDERING VIEWS
+    // =========================================================================
+    function render() {
+      updateAmbientGlow();
+      const root = document.getElementById('appRoot');
+      const studioBtnLabel = document.getElementById('studioAuthLabel');
+
+      if (!state.isAuthenticated) {
+        if (studioBtnLabel) studioBtnLabel.textContent = 'Back to App Dashboard';
+        root.innerHTML = renderAuthScreen();
+        return;
+      }
+
+      if (studioBtnLabel) studioBtnLabel.textContent = 'View JWT Auth Screen';
+
+      if (state.selectedPartyId) {
+        const party = state.parties.find(p => p.id === state.selectedPartyId);
+        if (party) {
+          root.innerHTML = renderPartyDetailView(party);
+          return;
+        } else {
+          state.selectedPartyId = null;
+        }
+      }
+
+      let mainContent = '';
+      if (state.activeTab === 'khata') {
+        mainContent = renderDashboardView();
+      } else if (state.activeTab === 'overdue') {
+        mainContent = renderOverdueView();
+      } else if (state.activeTab === 'activity') {
+        mainContent = renderActivityView();
+      }
+
+      root.innerHTML = `
+        <div class="flex-1 overflow-y-auto no-scrollbar pb-28 px-4 pt-1">
+          ${mainContent}
+        </div>
+        ${renderBottomNav()}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW A: JWT AUTHENTICATION SCREEN (POST /api/auth/login & /register)
+    // -------------------------------------------------------------------------
+    function renderAuthScreen() {
+      const isRegister = state.authMode === 'register';
+      return `
+        <div class="flex-1 flex flex-col justify-between px-6 pt-6 pb-6 animate-view">
+          <div>
+            <!-- Top Pill -->
+            <div class="flex items-center justify-between mb-8">
+              <span class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-medium text-emerald-400 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                JWT Secured Ledger
+              </span>
+              <button onclick="toggleLanguage()" class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-semibold text-zinc-300 hover:text-white cursor-pointer">
+                ${state.lang === 'en' ? 'EN / हिं' : 'हिं / EN'}
+              </button>
+            </div>
+
+            <!-- Brand Mark -->
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-lime-300 flex items-center justify-center shadow-lg shadow-emerald-500/20 mb-5">
+              <svg class="w-8 h-8 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+              </svg>
+            </div>
+
+            <h1 class="text-[28px] font-bold tracking-tight text-white leading-tight">
+              ${isRegister ? 'Create your Khata' : 'Welcome back to Khata'}
+            </h1>
+            <p class="text-[13px] text-zinc-400 mt-1.5 leading-relaxed">
+              Replace copy & pen udhaar with automatic per-party balances and instant WhatsApp reminders.
+            </p>
+
+            <!-- Segmented Control -->
+            <div class="mt-6 p-1 rounded-2xl bg-white/[0.05] border border-white/[0.07] grid grid-cols-2 gap-1">
+              <button onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${!isRegister ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'}">
+                Login
+              </button>
+              <button onclick="setAuthMode('register')" class="py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${isRegister ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'}">
+                Register
+              </button>
+            </div>
+
+            <!-- Form Fields -->
+            <form onsubmit="handleAuthSubmit(event)" class="mt-5 space-y-3.5">
+              ${isRegister ? `
+                <div>
+                  <label class="block text-[11px] font-medium text-zinc-400 mb-1 ml-1">Full Name</label>
+                  <input type="text" id="authName" value="Mandeep" required placeholder="e.g. Mandeep"
+                    class="w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400/60" />
+                </div>
+              ` : ''}
+              <div>
+                <label class="block text-[11px] font-medium text-zinc-400 mb-1 ml-1">Email Address</label>
+                <input type="email" id="authEmail" value="mandeep@khata.app" required placeholder="you@example.com"
+                  class="w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400/60" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-zinc-400 mb-1 ml-1">Password</label>
+                <input type="password" id="authPass" value="••••••••••••" required
+                  class="w-full px-4 py-3 rounded-2xl bg-white/[0.05] border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-400/60" />
+              </div>
+
+              <button type="submit" class="w-full mt-2 py-3.5 rounded-2xl bg-limeAccent hover:bg-limeBright text-zinc-950 font-bold text-sm shadow-lg shadow-lime-400/15 transition active:scale-[0.98] cursor-pointer">
+                ${isRegister ? 'Create Account & Open Khata' : 'Sign In with JWT'}
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-card-subtle rounded-2xl p-3 flex items-center justify-between text-[11px] text-zinc-400">
+            <span class="font-mono text-zinc-500">POST /api/auth/${isRegister ? 'register' : 'login'}</span>
+            <span class="text-emerald-400 font-medium">MERN • Paise Precision</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW B: HOME DASHBOARD (/api/summary + /api/parties)
+    // -------------------------------------------------------------------------
+    function renderDashboardView() {
+      const summary = getGlobalSummary();
+      const totalVolume = summary.totalToReceivePaise + summary.totalToPayPaise;
+      const getPct = totalVolume > 0 ? Math.round((summary.totalToReceivePaise / totalVolume) * 100) : 50;
+      const givePct = totalVolume > 0 ? 100 - getPct : 50;
+
+      // SVG Ring calculations
+      const radius = 14;
+      const circumference = 2 * Math.PI * radius;
+      const getDash = circumference - (getPct / 100) * circumference;
+      const giveDash = circumference - (givePct / 100) * circumference;
+
+      // Filter parties
+      const filteredParties = state.parties.filter(p => {
+        const stats = getPartyStats(p.id);
+        const matchesSearch = p.name.toLowerCase().includes(state.searchQuery.toLowerCase()) || p.phone.includes(state.searchQuery);
+        if (!matchesSearch) return false;
+        if (state.partyFilter === 'get') return stats.netPaise > 0;
+        if (state.partyFilter === 'give') return stats.netPaise < 0;
+        if (state.partyFilter === 'overdue') return stats.overdueCount > 0;
+        return true;
+      });
+
+      const isNetPositive = summary.netBalancePaise >= 0;
+
+      return `
+        <div class="animate-view space-y-4">
+          <!-- Top Header -->
+          <div class="flex items-center justify-between pt-1">
+            <button onclick="openAccountModal()" class="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.09] hover:bg-white/[0.1] transition cursor-pointer">
+              <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-emerald-400 to-lime-300 text-zinc-950 font-bold text-[11px] flex items-center justify-center">
+                ${getInitials(state.user.name)}
+              </div>
+              <span class="text-xs font-medium text-zinc-200">${state.user.name}</span>
+            </button>
+
+            <span class="text-[17px] font-bold tracking-tight text-white">${t('appName')}</span>
+
+            <button onclick="toggleLanguage()" class="px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.09] text-xs font-semibold text-zinc-200 hover:bg-white/[0.12] transition cursor-pointer">
+              ${state.lang === 'en' ? 'EN / हिं' : 'हिं / EN'}
+            </button>
+          </div>
+
+          <!-- Hero Net Balance Display (Inspired by Reference 2 & 3) -->
+          <div class="text-center pt-1 pb-0.5">
+            <div class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+              <span>${t('netBalance')}</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${isNetPositive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+                ${isNetPositive ? t('toReceive') : t('toPay')}
+              </span>
+            </div>
+            <div class="mt-1 text-[38px] font-extrabold tracking-tight tabular-nums leading-none ${isNetPositive ? 'text-white' : 'text-rose-400'}">
+              ${summary.netBalancePaise < 0 ? '-' : ''}${formatRupees(summary.netBalancePaise)}
+            </div>
+          </div>
+
+          <!-- Split Glass Card: You'll Get vs You'll Give (Inspired by Reference 3's Macro Rings Card) -->
+          <div class="glass-card rounded-[24px] p-3.5 grid grid-cols-2 gap-3 relative overflow-hidden">
+            <!-- You'll Get (GOT / Receivable) -->
+            <div onclick="setPartyFilter('get')" class="rounded-2xl bg-emerald-500/[0.07] border border-emerald-500/20 p-3 flex items-center justify-between cursor-pointer hover:bg-emerald-500/[0.12] transition">
+              <div>
+                <div class="text-[11px] font-medium text-emerald-300/80">${t('youWillGet')}</div>
+                <div class="text-[17px] font-bold text-emerald-400 tabular-nums mt-0.5">
+                  ${formatRupees(summary.totalToReceivePaise)}
+                </div>
+                <div class="text-[10px] text-zinc-400 mt-0.5">${getPct}% share</div>
+              </div>
+              <svg class="w-9 h-9 -rotate-90 shrink-0" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="${radius}" fill="none" stroke="rgba(52,211,153,0.16)" stroke-width="3.2"/>
+                <circle cx="18" cy="18" r="${radius}" fill="none" stroke="#34D399" stroke-width="3.2" stroke-linecap="round"
+                  stroke-dasharray="${circumference}" stroke-dashoffset="${getDash}"/>
+              </svg>
+            </div>
+
+            <!-- You'll Give (GAVE / Payable) -->
+            <div onclick="setPartyFilter('give')" class="rounded-2xl bg-rose-500/[0.07] border border-rose-500/20 p-3 flex items-center justify-between cursor-pointer hover:bg-rose-500/[0.12] transition">
+              <div>
+                <div class="text-[11px] font-medium text-rose-300/80">${t('youWillGive')}</div>
+                <div class="text-[17px] font-bold text-rose-400 tabular-nums mt-0.5">
+                  ${formatRupees(summary.totalToPayPaise)}
+                </div>
+                <div class="text-[10px] text-zinc-400 mt-0.5">${givePct}% share</div>
+              </div>
+              <svg class="w-9 h-9 -rotate-90 shrink-0" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="${radius}" fill="none" stroke="rgba(251,113,133,0.16)" stroke-width="3.2"/>
+                <circle cx="18" cy="18" r="${radius}" fill="none" stroke="#FB7185" stroke-width="3.2" stroke-linecap="round"
+                  stroke-dasharray="${circumference}" stroke-dashoffset="${giveDash}"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Smart Overdue Alert Banner (Inspired by Reference 3's Coach Notifications Card) -->
+          ${summary.overdueEntries.length > 0 ? `
+            <div class="rounded-[24px] p-3.5 bg-gradient-to-br from-rose-950/65 via-[#1B1418] to-[#141417] border border-rose-500/25 shadow-lg">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 text-[11px] font-bold">!</span>
+                  <span class="text-xs font-semibold text-white">${t('overdueAlertTitle')}</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold tabular-nums">
+                  ${summary.overdueEntries.length} due
+                </span>
+              </div>
+              <p class="text-[12px] text-zinc-300 mt-1.5 leading-relaxed">
+                <span class="font-semibold text-rose-300 tabular-nums">${summary.overdueEntries.length} ${summary.overdueEntries.length === 1 ? 'entry is' : 'entries are'}</span> overdue (${formatRupees(summary.overdueTotalPaise)} total). Send a quick WhatsApp nudge so nothing slips.
+              </p>
+              <div class="mt-2.5 flex items-center gap-2">
+                <button onclick="openQuickWhatsAppForFirstOverdue()" class="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-[11px] font-semibold text-white flex items-center gap-1.5 transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                  ${t('remindBtn')} Now
+                </button>
+                <button onclick="switchTab('overdue')" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 text-[11px] font-semibold text-rose-300 transition cursor-pointer">
+                  ${t('viewOverdue')} →
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Parties Section Header + Add Party -->
+          <div class="pt-1">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-2">
+                <h2 class="text-[15px] font-bold text-white">${t('parties')}</h2>
+                <span class="px-2 py-0.5 rounded-full bg-white/[0.06] text-[11px] font-semibold text-zinc-400 tabular-nums">${state.parties.length}</span>
+              </div>
+              <button onclick="openAddPartySheet()" class="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs font-semibold text-limeAccent transition active:scale-95 cursor-pointer">
+                ${t('addParty')}
+              </button>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative mb-2.5">
+              <svg class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+              </svg>
+              <input type="text" value="${state.searchQuery}" oninput="handleSearch(this.value)" placeholder="${t('searchPlaceholder')}"
+                class="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-white/[0.05] border border-white/[0.08] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/25" />
+              ${state.searchQuery ? `
+                <button onclick="handleSearch('')" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-xs cursor-pointer">✕</button>
+              ` : ''}
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${[
+                { id: 'all', label: t('filterAll') },
+                { id: 'get', label: t('filterGet') },
+                { id: 'give', label: t('filterGive') },
+                { id: 'overdue', label: t('filterOverdue') }
+              ].map(f => `
+                <button onclick="setPartyFilter('${f.id}')" class="px-3 py-1.5 rounded-full text-[11px] font-semibold transition whitespace-nowrap cursor-pointer ${
+                  state.partyFilter === f.id
+                    ? 'bg-white text-zinc-950 shadow'
+                    : 'bg-white/[0.05] text-zinc-400 border border-white/[0.06] hover:text-zinc-200'
+                }">
+                  ${f.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Party Cards List -->
+            <div class="mt-2.5 space-y-2.5">
+              ${filteredParties.length === 0 ? `
+                <div class="glass-card-subtle rounded-2xl p-6 text-center">
+                  <p class="text-xs text-zinc-400">${t('noParties')}</p>
+                </div>
+              ` : filteredParties.map(party => {
+                const stats = getPartyStats(party.id);
+                const isPositive = stats.netPaise > 0;
+                const isNegative = stats.netPaise < 0;
+
+                let statusBadge = `<span class="text-[10px] text-zinc-500">${t('settled')}</span>`;
+                if (stats.overdueCount > 0) {
+                  statusBadge = `<span class="px-1.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-semibold">${t('overdue')}</span>`;
+                } else if (stats.nextDueDate) {
+                  statusBadge = `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] font-medium">Due ${formatRelativeDate(stats.nextDueDate)}</span>`;
+                } else if (stats.netPaise !== 0) {
+                  statusBadge = `<span class="text-[10px] text-zinc-400">${isPositive ? t('toReceive') : t('toPay')}</span>`;
+                }
+
+                return `
+                  <div onclick="openPartyDetail('${party.id}')" class="glass-card rounded-[22px] p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-white/20 active:scale-[0.985] transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${party.color} border flex items-center justify-center font-bold text-sm shrink-0">
+                        ${getInitials(party.name)}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-[14px] font-semibold text-white truncate">${party.name}</div>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                          <span class="text-[11px] text-zinc-400 tabular-nums">+91 ${party.phone}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="text-right shrink-0">
+                      <div class="text-[15px] font-bold tabular-nums ${
+                        isPositive ? 'text-emerald-400' : isNegative ? 'text-rose-400' : 'text-zinc-500'
+                      }">
+                        ${formatRupees(stats.netPaise)}
+                      </div>
+                      <div class="mt-0.5 flex justify-end">
+                        ${statusBadge}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW C: PARTY LEDGER DETAIL VIEW (GET /api/entries?party=ID)
+    // -------------------------------------------------------------------------
+    function renderPartyDetailView(party) {
+      const stats = getPartyStats(party.id);
+      const partyEntries = state.entries
+        .filter(e => e.party === party.id)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const isPositive = stats.netPaise > 0;
+      const isNegative = stats.netPaise < 0;
+
+      return `
+        <div class="flex-1 flex flex-col overflow-hidden animate-detail">
+          <!-- Party Top Bar -->
+          <div class="px-4 pt-1 pb-3 flex items-center justify-between border-b border-white/[0.07] shrink-0">
+            <button onclick="closePartyDetail()" class="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.12] flex items-center justify-center text-white transition cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+              </svg>
+            </button>
+
+            <div class="text-center min-w-0 px-2">
+              <h2 class="text-[15px] font-bold text-white truncate">${party.name}</h2>
+              <p class="text-[11px] text-zinc-400 tabular-nums">+91 ${party.phone}</p>
+            </div>
+
+            <button onclick="confirmDeleteParty('${party.id}')" title="Delete Party" class="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-rose-500/20 hover:text-rose-400 flex items-center justify-center text-zinc-300 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Scrollable Party Ledger -->
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-6 space-y-4">
+            <!-- Per-Party Summary Card -->
+            <div class="glass-card rounded-[26px] p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-[11px] font-medium text-zinc-400">
+                    ${isPositive ? `${party.name} owes you` : isNegative ? `You owe ${party.name}` : 'All dues settled'}
+                  </span>
+                  <div class="text-[30px] font-extrabold tabular-nums leading-tight mt-0.5 ${
+                    isPositive ? 'text-emerald-400' : isNegative ? 'text-rose-400' : 'text-zinc-300'
+                  }">
+                    ${formatRupees(stats.netPaise)}
+                  </div>
+                </div>
+
+                <!-- WhatsApp Reminder CTA (README feature) -->
+                <button onclick="openWhatsAppSheet('${party.id}')" class="px-3.5 py-2.5 rounded-2xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/35 text-[#4ADE80] text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                  Remind
+                </button>
+              </div>
+
+              <!-- Active GAVE vs GOT Breakdown -->
+              <div class="grid grid-cols-2 gap-2.5 mt-3.5 pt-3 border-t border-white/[0.07] text-xs">
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03]">
+                  <span class="text-zinc-400">Active Gave</span>
+                  <span class="font-bold text-emerald-400 tabular-nums">${formatRupees(stats.totalGavePaise)}</span>
+                </div>
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03]">
+                  <span class="text-zinc-400">Active Got</span>
+                  <span class="font-bold text-rose-400 tabular-nums">${formatRupees(stats.totalGotPaise)}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Entries Timeline Header -->
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Ledger Entries (${partyEntries.length})</span>
+              <span class="text-[11px] text-zinc-500">Tap ✓ to mark paid</span>
+            </div>
+
+            <!-- Entries List -->
+            <div class="space-y-2.5">
+              ${partyEntries.length === 0 ? `
+                <div class="glass-card-subtle rounded-2xl p-6 text-center text-xs text-zinc-400">
+                  No entries yet. Tap "You Gave" or "You Got" below.
+                </div>
+              ` : partyEntries.map(entry => {
+                const overdue = isEntryOverdue(entry);
+                const isGave = entry.type === 'GAVE';
+
+                return `
+                  <div class="rounded-[20px] p-3.5 transition relative ${
+                    entry.isPaid
+                      ? 'bg-white/[0.025] border border-white/[0.05] opacity-65'
+                      : overdue
+                        ? 'bg-gradient-to-r from-rose-950/45 to-[#16161A] border border-rose-500/40 shadow-md shadow-rose-950/30'
+                        : 'glass-card'
+                  }">
+                    <div class="flex items-start justify-between gap-2.5">
+                      <!-- Mark Paid Checkbox (PATCH /api/entries/:id/paid) -->
+                      <button onclick="toggleEntryPaid('${entry.id}')" class="mt-0.5 w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition cursor-pointer ${
+                        entry.isPaid
+                          ? 'bg-emerald-500 border-emerald-400 text-zinc-950'
+                          : 'border-white/25 hover:border-emerald-400 bg-white/[0.04]'
+                      }">
+                        ${entry.isPaid ? `
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+                          </svg>
+                        ` : ''}
+                      </button>
+
+                      <!-- Note & Meta -->
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide ${
+                            isGave ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+                          }">
+                            ${isGave ? 'GAVE' : 'GOT'}
+                          </span>
+                          ${entry.isPaid ? `
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">${t('paid')}</span>
+                          ` : overdue ? `
+                            <span class="px-2 py-0.5 rounded-md bg-rose-500/25 text-rose-300 text-[10px] font-bold animate-pulse">OVERDUE</span>
+                          ` : ''}
+                        </div>
+
+                        <p class="text-[13px] font-medium text-white mt-1 ${entry.isPaid ? 'line-through text-zinc-400' : ''}">
+                          ${entry.note || (isGave ? 'Udhaar given' : 'Payment received')}
+                        </p>
+
+                        <div class="flex items-center gap-2 mt-1 text-[11px] text-zinc-400">
+                          <span>${formatDisplayDate(entry.date)}</span>
+                          ${entry.dueDate ? `
+                            <span>•</span>
+                            <span class="${overdue && !entry.isPaid ? 'text-rose-400 font-semibold' : ''}">
+                              Due ${formatDisplayDate(entry.dueDate)}
+                            </span>
+                          ` : ''}
+                        </div>
+                      </div>
+
+                      <!-- Amount & Delete -->
+                      <div class="text-right shrink-0 flex flex-col items-end justify-between">
+                        <span class="text-[15px] font-bold tabular-nums ${
+                          entry.isPaid
+                            ? 'text-zinc-400 line-through'
+                            : isGave ? 'text-emerald-400' : 'text-rose-400'
+                        }">
+                          ${isGave ? '+' : '-'}${formatRupees(entry.amount)}
+                        </span>
+
+                        <button onclick="deleteEntry('${entry.id}')" title="Delete Entry" class="mt-2 p-1 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Bottom Quick Action Buttons (GAVE / GOT) -->
+          <div class="px-4 pt-2.5 pb-2 bg-[#0A0A0C]/90 backdrop-blur-xl border-t border-white/[0.07] grid grid-cols-2 gap-3 shrink-0">
+            <button onclick="openAddEntrySheet('${party.id}', 'GAVE')" class="py-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer">
+              <span class="text-base leading-none">↑</span> ${t('youGave')} ₹
+            </button>
+            <button onclick="openAddEntrySheet('${party.id}', 'GOT')" class="py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer">
+              <span class="text-base leading-none">↓</span> ${t('youGot')} ₹
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW D: OVERDUE & UPCOMING DUES TAB
+    // -------------------------------------------------------------------------
+    function renderOverdueView() {
+      const dueEntries = state.entries
+        .filter(e => !e.isPaid && e.dueDate)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+      const overdueList = dueEntries.filter(e => isEntryOverdue(e));
+      const upcomingList = dueEntries.filter(e => !isEntryOverdue(e));
+
+      return `
+        <div class="animate-view space-y-4 pt-1">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold text-white">Due Dates & Reminders</h1>
+              <p class="text-xs text-zinc-400">Overdue entries highlighted so nothing slips</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold tabular-nums">
+              ${overdueList.length} Overdue
+            </span>
+          </div>
+
+          <!-- Overdue Section -->
+          <div class="space-y-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-rose-400">Overdue (${overdueList.length})</h2>
+            ${overdueList.length === 0 ? `
+              <div class="glass-card-subtle rounded-2xl p-5 text-center text-xs text-zinc-400">
+                Zero overdue entries! Everything is on track.
+              </div>
+            ` : overdueList.map(entry => renderDueEntryCard(entry, true)).join('')}
+          </div>
+
+          <!-- Upcoming Section -->
+          <div class="space-y-2.5 pt-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Upcoming Dues (${upcomingList.length})</h2>
+            ${upcomingList.length === 0 ? `
+              <div class="glass-card-subtle rounded-2xl p-5 text-center text-xs text-zinc-400">
+                No upcoming due dates scheduled.
+              </div>
+            ` : upcomingList.map(entry => renderDueEntryCard(entry, false)).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDueEntryCard(entry, overdue) {
+      const party = state.parties.find(p => p.id === entry.party);
+      if (!party) return '';
+      return `
+        <div class="rounded-[22px] p-3.5 ${
+          overdue
+            ? 'bg-gradient-to-br from-rose-950/55 to-[#151518] border border-rose-500/35'
+            : 'glass-card'
+        }">
+          <div class="flex items-center justify-between">
+            <div onclick="openPartyDetail('${party.id}')" class="flex items-center gap-2.5 cursor-pointer">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${party.color} border flex items-center justify-center font-bold text-xs">
+                ${getInitials(party.name)}
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">${party.name}</div>
+                <div class="text-[11px] ${overdue ? 'text-rose-300 font-semibold' : 'text-amber-300'}">
+                  Due ${formatDisplayDate(entry.dueDate)} (${formatRelativeDate(entry.dueDate)})
+                </div>
+              </div>
+            </div>
+
+            <div class="text-right">
+              <div class="text-sm font-extrabold tabular-nums ${entry.type === 'GAVE' ? 'text-emerald-400' : 'text-rose-400'}">
+                ${formatRupees(entry.amount)}
+              </div>
+              <span class="text-[10px] text-zinc-400">${entry.type}</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-zinc-300 mt-2 pl-0.5">${entry.note}</p>
+
+          <div class="mt-3 pt-2.5 border-t border-white/[0.07] flex items-center gap-2">
+            <button onclick="openWhatsAppSheet('${party.id}', ${entry.amount})" class="flex-1 py-1.5 rounded-xl bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-[#4ADE80] text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+              WhatsApp Reminder
+            </button>
+            <button onclick="toggleEntryPaid('${entry.id}')" class="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-emerald-500/20 hover:text-emerald-300 text-[11px] font-semibold text-white transition cursor-pointer">
+              ✓ ${t('markPaid')}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW E: ACTIVITY LEDGER TAB (Inspired by Reference 2's Transactions Card)
+    // -------------------------------------------------------------------------
+    function renderActivityView() {
+      const sortedEntries = [...state.entries].sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="animate-view space-y-4 pt-1">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold text-white">${t('recentActivity')}</h1>
+              <p class="text-xs text-zinc-400">All GAVE & GOT entries across your Khata</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white/[0.06] text-xs font-semibold text-zinc-300 tabular-nums">
+              ${sortedEntries.length}
+            </span>
+          </div>
+
+          <div class="glass-card rounded-[26px] divide-y divide-white/[0.06] overflow-hidden">
+            ${sortedEntries.map(entry => {
+              const party = state.parties.find(p => p.id === entry.party);
+              const isGave = entry.type === 'GAVE';
+              return `
+                <div onclick="openPartyDetail('${entry.party}')" class="p-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.03] transition cursor-pointer">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                      isGave ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' : 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                    }">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        ${isGave
+                          ? '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"/>'
+                          : '<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 4.5l-15 15m0 0h11.25m-11.25 0V8.25"/>'}
+                      </svg>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-semibold text-white truncate">${party ? party.name : 'Unknown Party'}</div>
+                      <div class="text-[11px] text-zinc-400 truncate">${entry.note}</div>
+                      <div class="text-[10px] text-zinc-500 mt-0.5">${formatDisplayDate(entry.date)} • ${entry.type}</div>
+                    </div>
+                  </div>
+
+                  <div class="text-right shrink-0">
+                    <div class="text-[14px] font-bold tabular-nums ${
+                      entry.isPaid ? 'text-zinc-500 line-through' : isGave ? 'text-emerald-400' : 'text-rose-400'
+                    }">
+                      ${isGave ? '+' : '-'}${formatRupees(entry.amount)}
+                    </div>
+                    <div class="text-[10px] mt-0.5 ${entry.isPaid ? 'text-emerald-400 font-semibold' : 'text-zinc-500'}">
+                      ${entry.isPaid ? 'Cleared' : 'Pending'}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // FLOATING PILL BOTTOM NAVIGATION BAR (Inspired by Reference 2 & 3)
+    // -------------------------------------------------------------------------
+    function renderBottomNav() {
+      const overdueCount = getGlobalSummary().overdueEntries.length;
+
+      return `
+        <div class="absolute bottom-5 left-4 right-4 z-30 flex items-center gap-2.5">
+          <!-- Frosted Pill Bar -->
+          <div class="flex-1 glass-pill-nav rounded-full p-1.5 grid grid-cols-3 items-center">
+            <!-- Tab 1: Khata -->
+            <button onclick="switchTab('khata')" class="py-2 rounded-full flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+              state.activeTab === 'khata' ? 'bg-white/[0.12] text-limeAccent' : 'text-zinc-400 hover:text-zinc-200'
+            }">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+              </svg>
+              <span class="text-[10px] font-semibold">${t('tabKhata')}</span>
+            </button>
+
+            <!-- Tab 2: Overdue -->
+            <button onclick="switchTab('overdue')" class="relative py-2 rounded-full flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+              state.activeTab === 'overdue' ? 'bg-white/[0.12] text-rose-400' : 'text-zinc-400 hover:text-zinc-200'
+            }">
+              ${overdueCount > 0 ? `
+                <span class="absolute top-1.5 right-5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#18181C]"></span>
+              ` : ''}
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="text-[10px] font-semibold">${t('tabOverdue')}</span>
+            </button>
+
+            <!-- Tab 3: Activity -->
+            <button onclick="switchTab('activity')" class="py-2 rounded-full flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+              state.activeTab === 'activity' ? 'bg-white/[0.12] text-emerald-400' : 'text-zinc-400 hover:text-zinc-200'
+            }">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z"/>
+              </svg>
+              <span class="text-[10px] font-semibold">${t('tabActivity')}</span>
+            </button>
+          </div>
+
+          <!-- Signature Circular Lime Floating Action Button (+) (Inspired by Reference 3) -->
+          <button onclick="openAddEntrySheet()" aria-label="Add Entry" class="w-[54px] h-[54px] rounded-full bg-limeAccent hover:bg-limeBright text-zinc-950 shadow-xl shadow-lime-400/20 flex items-center justify-center shrink-0 transition active:scale-90 cursor-pointer">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. BOTTOM SHEETS (Add Entry, Add Party, WhatsApp Reminder, Account)
+    // =========================================================================
+    function openSheet(html) {
+      const overlay = document.getElementById('sheetOverlay');
+      const content = document.getElementById('sheetContent');
+      content.innerHTML = html;
+      overlay.classList.remove('hidden');
+      overlay.onclick = (e) => {
+        if (e.target === overlay) closeSheet();
+      };
+    }
+
+    function closeSheet() {
+      document.getElementById('sheetOverlay').classList.add('hidden');
+    }
+
+    // Sheet 1: Add Entry (POST /api/entries)
+    function openAddEntrySheet(preselectedPartyId = null, defaultType = 'GAVE') {
+      if (state.parties.length === 0) {
+        showToast('Add a party first!', 'info');
+        openAddPartySheet();
+        return;
+      }
+
+      const activePartyId = preselectedPartyId || state.parties[0].id;
+
+      openSheet(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-white">${t('addEntry')}</h3>
+          <button onclick="closeSheet()" class="w-7 h-7 rounded-full bg-white/10 text-zinc-300 text-xs flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <form onsubmit="handleAddEntry(event)" class="space-y-3.5">
+          <!-- Segmented Type Switch: GAVE vs GOT -->
+          <div class="p-1 rounded-2xl bg-white/[0.05] border border-white/[0.08] grid grid-cols-2 gap-1">
+            <label class="cursor-pointer">
+              <input type="radio" name="entryType" value="GAVE" ${defaultType === 'GAVE' ? 'checked' : ''} class="peer hidden" />
+              <div class="py-2.5 rounded-xl text-center text-xs font-bold text-zinc-400 peer-checked:bg-emerald-500/20 peer-checked:text-emerald-300 peer-checked:border peer-checked:border-emerald-500/40 transition">
+                ↑ GAVE (You Gave)
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="entryType" value="GOT" ${defaultType === 'GOT' ? 'checked' : ''} class="peer hidden" />
+              <div class="py-2.5 rounded-xl text-center text-xs font-bold text-zinc-400 peer-checked:bg-rose-500/20 peer-checked:text-rose-300 peer-checked:border peer-checked:border-rose-500/40 transition">
+                ↓ GOT (You Got)
+              </div>
+            </label>
+          </div>
+
+          <!-- Party Selector -->
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Select Party</label>
+            <select id="entryParty" class="w-full px-3.5 py-3 rounded-2xl bg-[#1E1E24] border border-white/10 text-xs font-semibold text-white focus:outline-none focus:border-limeAccent">
+              ${state.parties.map(p => `
+                <option value="${p.id}" ${p.id === activePartyId ? 'selected' : ''}>${p.name} (+91 ${p.phone})</option>
+              `).join('')}
+            </select>
+          </div>
+
+          <!-- Amount Input -->
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Amount (₹)</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-zinc-400">₹</span>
+              <input type="number" step="0.01" min="1" id="entryAmount" required placeholder="0" autofocus
+                class="w-full pl-9 pr-4 py-3 rounded-2xl bg-white/[0.06] border border-white/12 text-xl font-extrabold text-white tabular-nums placeholder-zinc-600 focus:outline-none focus:border-limeAccent" />
+            </div>
+          </div>
+
+          <!-- Note Input -->
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Note / Item Details</label>
+            <input type="text" id="entryNote" placeholder="e.g. Monthly milk & groceries, UPI split"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.06] border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-limeAccent" />
+          </div>
+
+          <!-- Date & Due Date -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-400 mb-1">Entry Date</label>
+              <input type="date" id="entryDate" value="${TODAY_STR}" required
+                class="w-full px-3 py-2.5 rounded-2xl bg-white/[0.06] border border-white/10 text-xs text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-400 mb-1">Due Date (Optional)</label>
+              <input type="date" id="entryDueDate" value="${offsetDate(7)}"
+                class="w-full px-3 py-2.5 rounded-2xl bg-white/[0.06] border border-white/10 text-xs text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Quick Due Date Chips -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] text-zinc-500 mr-1">Quick Due:</span>
+            ${[
+              { label: 'Today', days: 0 },
+              { label: '+3d', days: 3 },
+              { label: '+7d', days: 7 },
+              { label: '+15d', days: 15 },
+              { label: 'None', days: null }
+            ].map(chip => `
+              <button type="button" onclick="setQuickDueDate(${chip.days})" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[10px] font-medium text-zinc-300 cursor-pointer">
+                ${chip.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-limeAccent hover:bg-limeBright text-zinc-950 font-bold text-xs shadow-lg transition active:scale-[0.98] cursor-pointer">
+            Save Entry to Khata
+          </button>
+        </form>
+      `);
+    }
+
+    function setQuickDueDate(days) {
+      const el = document.getElementById('entryDueDate');
+      if (!el) return;
+      el.value = days === null ? '' : offsetDate(days);
+    }
+
+    // Sheet 2: Add Party (POST /api/parties)
+    function openAddPartySheet() {
+      openSheet(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-white">Add New Party</h3>
+          <button onclick="closeSheet()" class="w-7 h-7 rounded-full bg-white/10 text-zinc-300 text-xs flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <form onsubmit="handleAddParty(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Person or Shop Name</label>
+            <input type="text" id="partyNameInput" required placeholder="e.g. Vikram General Store" autofocus
+              class="w-full px-3.5 py-3 rounded-2xl bg-white/[0.06] border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-limeAccent" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">10-Digit Mobile Number (WhatsApp)</label>
+            <div class="flex items-center rounded-2xl bg-white/[0.06] border border-white/10 overflow-hidden">
+              <span class="px-3.5 py-3 text-xs font-bold text-zinc-400 border-r border-white/10">+91</span>
+              <input type="tel" id="partyPhoneInput" required pattern="[0-9]{10}" maxlength="10" placeholder="9876543210"
+                class="flex-1 px-3.5 py-3 bg-transparent text-xs text-white tabular-nums placeholder-zinc-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-limeAccent hover:bg-limeBright text-zinc-950 font-bold text-xs shadow-lg transition active:scale-[0.98] cursor-pointer">
+            Create Party
+          </button>
+        </form>
+      `);
+    }
+
+    // Sheet 3: WhatsApp Reminder Preview (Exact formula from README.md!)
+    function openWhatsAppSheet(partyId, customAmountPaise = null) {
+      const party = state.parties.find(p => p.id === partyId);
+      if (!party) return;
+
+      const stats = getPartyStats(party.id);
+      const amountPaise = customAmountPaise !== null ? customAmountPaise : Math.abs(stats.netPaise);
+      const formattedAmt = formatPlainAmount(amountPaise);
+
+      // Exact README snippet:
+      // const msg = `Namaste ${name} ji, aapka Rs.${amount} baaki hai. Kripya jaldi de dein. Dhanyavaad!`;
+      // const link = `https://wa.me/91${phone}?text=${encodeURIComponent(msg)}`;
+      const msg = `Namaste ${party.name} ji, aapka Rs.${formattedAmt} baaki hai. Kripya jaldi de dein. Dhanyavaad!`;
+      const waLink = `https://wa.me/91${party.phone}?text=${encodeURIComponent(msg)}`;
+
+      openSheet(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4"></div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-[#25D366]/20 text-[#4ADE80] flex items-center justify-center">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+            </span>
+            <div>
+              <h3 class="text-sm font-bold text-white">WhatsApp Reminder</h3>
+              <p class="text-[11px] text-zinc-400">To: ${party.name} (+91 ${party.phone})</p>
+            </div>
+          </div>
+          <button onclick="closeSheet()" class="w-7 h-7 rounded-full bg-white/10 text-zinc-300 text-xs flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <!-- WhatsApp Bubble Preview -->
+        <div class="rounded-2xl p-3.5 bg-[#0B141A] border border-[#25D366]/25 relative">
+          <div class="text-[10px] font-semibold text-[#25D366] mb-1">wa.me/91${party.phone}</div>
+          <div class="p-3 rounded-xl rounded-tl-none bg-[#005C4B] text-white text-xs leading-relaxed shadow">
+            ${msg}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button onclick="copyWhatsAppText('${msg.replace(/'/g, "\\'")}')" class="py-3 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs font-bold text-white transition cursor-pointer">
+            Copy Message
+          </button>
+          <a href="${waLink}" target="_blank" rel="noopener noreferrer" onclick="closeSheet(); showToast('Opening WhatsApp link...')" class="py-3 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg transition">
+            Open WhatsApp ↗
+          </a>
+        </div>
+      `);
+    }
+
+    // Sheet 4: User Account & JWT Session Info
+    function openAccountModal() {
+      openSheet(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4"></div>
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-400 to-lime-300 text-zinc-950 font-extrabold text-base flex items-center justify-center">
+            ${getInitials(state.user.name)}
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">${state.user.name}</h3>
+            <p class="text-xs text-zinc-400">${state.user.email}</p>
+          </div>
+        </div>
+
+        <div class="glass-card-subtle rounded-2xl p-3 space-y-2 text-xs mb-4">
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Auth Status</span>
+            <span class="text-emerald-400 font-semibold">Authenticated (JWT)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Currency Storage</span>
+            <span class="text-zinc-200 font-mono">Paise (Integer)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">Total Parties</span>
+            <span class="text-zinc-200 font-semibold tabular-nums">${state.parties.length}</span>
+          </div>
+        </div>
+
+        <button onclick="closeSheet(); toggleAuthPreview();" class="w-full py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs transition cursor-pointer">
+          Logout (Preview Auth Screen)
+        </button>
+      `);
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE EVENT HANDLERS (CRUD Operations)
+    // =========================================================================
+    function toggleLanguage() {
+      state.lang = state.lang === 'en' ? 'hi' : 'en';
+      showToast(state.lang === 'hi' ? 'भाषा: हिन्दी' : 'Language: English', 'info');
+      render();
+    }
+
+    function toggleAuthPreview() {
+      state.isAuthenticated = !state.isAuthenticated;
+      render();
+    }
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      render();
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('authName');
+      const emailInput = document.getElementById('authEmail');
+      if (nameInput && nameInput.value.trim()) {
+        state.user.name = nameInput.value.trim();
+      }
+      if (emailInput && emailInput.value.trim()) {
+        state.user.email = emailInput.value.trim();
+      }
+      state.isAuthenticated = true;
+      showToast(`Welcome, ${state.user.name}!`);
+      render();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      state.selectedPartyId = null;
+      render();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      render();
+      // Keep focus on search input after re-render
+      const input = document.querySelector('input[type="text"]');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(val.length, val.length);
+      }
+    }
+
+    function setPartyFilter(filter) {
+      state.partyFilter = state.partyFilter === filter && filter !== 'all' ? 'all' : filter;
+      render();
+    }
+
+    function openPartyDetail(partyId) {
+      state.selectedPartyId = partyId;
+      render();
+    }
+
+    function closePartyDetail() {
+      state.selectedPartyId = null;
+      render();
+    }
+
+    // POST /api/parties
+    function handleAddParty(e) {
+      e.preventDefault();
+      const name = document.getElementById('partyNameInput').value.trim();
+      const phone = document.getElementById('partyPhoneInput').value.trim();
+      if (!name || !phone) return;
+
+      const palettes = [
+        'from-emerald-500/25 to-teal-600/10 text-emerald-300 border-emerald-500/25',
+        'from-sky-500/25 to-indigo-600/10 text-sky-300 border-sky-500/25',
+        'from-amber-500/25 to-yellow-600/10 text-amber-300 border-amber-500/25',
+        'from-purple-500/25 to-fuchsia-600/10 text-purple-300 border-purple-500/25'
+      ];
+
+      const newParty = {
+        id: 'p_' + Date.now(),
+        name,
+        phone,
+        color: palettes[state.parties.length % palettes.length]
+      };
+
+      state.parties.unshift(newParty);
+      closeSheet();
+      showToast(`${name} added to Khata`);
+      state.selectedPartyId = newParty.id;
+      render();
+    }
+
+    // DELETE /api/parties/:id
+    function confirmDeleteParty(partyId) {
+      const party = state.parties.find(p => p.id === partyId);
+      if (!party) return;
+
+      openSheet(`
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4"></div>
+        <h3 class="text-base font-bold text-white mb-1">Delete ${party.name}?</h3>
+        <p class="text-xs text-zinc-400 mb-4">This will remove the party and all their udhaar ledger entries permanently.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="closeSheet()" class="py-3 rounded-2xl bg-white/[0.08] text-xs font-bold text-white cursor-pointer">Cancel</button>
+          <button onclick="executeDeleteParty('${partyId}')" class="py-3 rounded-2xl bg-rose-500 text-white text-xs font-bold cursor-pointer">Delete Party</button>
+        </div>
+      `);
+    }
+
+    function executeDeleteParty(partyId) {
+      state.parties = state.parties.filter(p => p.id !== partyId);
+      state.entries = state.entries.filter(e => e.party !== partyId);
+      state.selectedPartyId = null;
+      closeSheet();
+      showToast('Party deleted', 'danger');
+      render();
+    }
+
+    // POST /api/entries (Converts rupees to integer paise)
+    function handleAddEntry(e) {
+      e.preventDefault();
+      const type = document.querySelector('input[name="entryType"]:checked').value;
+      const party = document.getElementById('entryParty').value;
+      const rupeesFloat = parseFloat(document.getElementById('entryAmount').value);
+      const note = document.getElementById('entryNote').value.trim();
+      const date = document.getElementById('entryDate').value || TODAY_STR;
+      const dueDate = document.getElementById('entryDueDate').value || null;
+
+      if (isNaN(rupeesFloat) || rupeesFloat <= 0) return;
+
+      // Store in paise integer to prevent floating-point drift
+      const amountPaise = Math.round(rupeesFloat * 100);
+
+      const newEntry = {
+        id: 'e_' + Date.now(),
+        party,
+        type,
+        amount: amountPaise,
+        note: note || (type === 'GAVE' ? 'Udhaar given' : 'Payment received'),
+        date,
+        dueDate,
+        isPaid: false
+      };
+
+      state.entries.unshift(newEntry);
+      closeSheet();
+      showToast(`${type}: ${formatRupees(amountPaise)} logged`);
+      render();
+    }
+
+    // PATCH /api/entries/:id/paid
+    function toggleEntryPaid(entryId) {
+      const entry = state.entries.find(e => e.id === entryId);
+      if (!entry) return;
+      entry.isPaid = !entry.isPaid;
+      showToast(entry.isPaid ? 'Marked as Paid ✓' : 'Reopened as Pending');
+      render();
+    }
+
+    // DELETE /api/entries/:id
+    function deleteEntry(entryId) {
+      state.entries = state.entries.filter(e => e.id !== entryId);
+      showToast('Entry deleted', 'danger');
+      render();
+    }
+
+    function openQuickWhatsAppForFirstOverdue() {
+      const summary = getGlobalSummary();
+      if (summary.overdueEntries.length > 0) {
+        const firstOverdue = summary.overdueEntries[0];
+        openWhatsAppSheet(firstOverdue.party, firstOverdue.amount);
+      }
+    }
+
+    function copyWhatsAppText(text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast('Reminder copied to clipboard!');
+      closeSheet();
+    }
+
+    function resetDemoData() {
+      state.parties = JSON.parse(JSON.stringify(INITIAL_DATA.parties));
+      state.entries = JSON.parse(JSON.stringify(INITIAL_DATA.entries));
+      state.selectedPartyId = null;
+      state.activeTab = 'khata';
+      state.partyFilter = 'all';
+      state.searchQuery = '';
+      showToast('Sample Khata data restored', 'info');
+      render();
+    }
+
+    // Initialize prototype on load
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>

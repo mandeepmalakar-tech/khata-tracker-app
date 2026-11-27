@@ -2,6 +2,7 @@
 
 
 /* Require fonts */
+/* apple alternatives fonts */
 @font-face {
     font-family: 'dutch-bold';
     src: url("./assets/fonts/Dutch 801 Bold Italic.otf");
@@ -21,7 +22,6 @@
     font-family: 'sf-bold';
     src: url("./assets/fonts/SFPRODISPLAYBOLD.OTF");
 }
-
 
 @theme{
     --font-dutch-bold: 'dutch-bold';
