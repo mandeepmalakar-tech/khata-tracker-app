@@ -1,5 +1,0 @@
-$kind: http-request
-url: http://localhost:8080/api/notes/
-method: GET
-settings: {}
-order: 1000

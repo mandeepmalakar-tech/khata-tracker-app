@@ -1,5 +1,0 @@
-$kind: collection
-description: ""
-variables:
-  - key: bearer_token_084r
-    secret: true

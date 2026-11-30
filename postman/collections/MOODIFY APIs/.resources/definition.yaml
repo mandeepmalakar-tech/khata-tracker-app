@@ -1,7 +1,0 @@
-$kind: collection
-description: ""
-variables:
-  - key: bearer_token_11um
-    secret: true
-  - key: bearer_token_118c
-    secret: true

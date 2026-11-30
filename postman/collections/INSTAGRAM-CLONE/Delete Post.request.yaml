@@ -1,7 +1,0 @@
-$kind: http-request
-url: http://localhost:4040/api/posts/delete/699986b73925b1c18bf6743c
-method: DELETE
-headers:
-  Authorization: "{{bearer_token_08i1}}"
-settings: {}
-order: 4000
