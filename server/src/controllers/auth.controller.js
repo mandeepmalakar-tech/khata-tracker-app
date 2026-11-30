@@ -172,8 +172,7 @@ exports.login = async (req, res) => {
     return res.status(200).json({
       success: true,
       token,
-      Message: "User LoggedIn Successfully",
-      user: userResponse,
+      Message: "User LoggedIn Successfully.",
     });
   } catch (error) {
     console.log(`Login Error: ${error}`);
