@@ -1,0 +1,18 @@
+$kind: http-request
+url: http://localhost:4040/api/auth/signup
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"sonu123\",\r
+
+    \    \"email\": \"sonukumar@gmail.com\",\r
+
+    \    \"password\": \"sonukumar\",\r
+
+    \    \"bio\": \"It's Me sonu\"\r
+
+    }\r\n"
+settings: {}
+order: 1000

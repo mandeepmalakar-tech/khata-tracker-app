@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:4040/api/follow/6999863a3925b1c18bf67439
+method: POST
+headers:
+  Authorization: "{{bearer_token_0hw2}}"
+settings: {}
+order: 7000

@@ -1,13 +1,26 @@
+require("dotenv").config();
 const express = require("express");
 const app = express();
+const cookieParser = require("cookie-parser");
+const connectDB = require("./config/db.config");
+const authRoutes = require("./routes/auth.route");
 
-app.get("/", (req, res) => {
-    res.send("Hello from Home route.");
-})
+// ======== MIDDLEWARES =========
+app.use(express.json());
+app.use(express.urlencoded({extended: true}));
+app.use(cookieParser());
 
-app.get("/profile/:name", (req, res) => {
-    const {name} = req.params;
-    res.send(`Hello from ${name}`);
-})
+
+// ======== DATABASE  ========= 
+connectDB();
+
+// ======== CHECK JWT_SECRET ======
+if(!process.env.JWT_SECRET){
+    console.error("FATAL ERROR: JWT_SECRET not configured");
+    process.exit(1);
+}
+
+// ======== ROUTES ==========
+app.use("/api/auth", authRoutes);
 
 module.exports = app;

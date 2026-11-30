@@ -1,0 +1,16 @@
+$kind: http-request
+url: http://localhost:8080/api/notes
+method: POST
+headers:
+  Authorization: "{{bearer_token_084r}}"
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"notes2\", \r
+
+    \    \"description\": \"this is a good authemadsd\"\r
+
+    }"
+settings: {}
+order: 2000

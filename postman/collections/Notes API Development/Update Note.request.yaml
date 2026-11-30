@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseURL}}/notes/1"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \        \"title\": \"Note 2\",\r
+
+    \        \"description\": \"this note is created by Mandeep Malakar\"\r
+
+    \    }"
+auth:
+  type: noauth
+settings: {}
+order: 4000

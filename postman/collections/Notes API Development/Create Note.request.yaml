@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseURL}}/note"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\" : \"Note 2\", \r
+
+    \    \"description\" : \"this is note 2\"\r
+
+    }"
+settings: {}
+order: 2000

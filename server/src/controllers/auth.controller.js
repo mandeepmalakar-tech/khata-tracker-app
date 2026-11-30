@@ -3,7 +3,7 @@ const User = require("../models/user.model");
 const bcrypt = require("bcrypt");
 const Joi = require("joi");
 const jwt = require("jsonwebtoken");
-const redis = require("../config/cache");
+// const redis = require("../config/cache");
 
 const normalizePhone = (phone = "") =>
   phone.replace(/\D/g, "").replace(/^(91|0)/, "");

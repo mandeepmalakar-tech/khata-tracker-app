@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://localhost:4000/api/auth/signup
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"Rahul Gupta Testing\",\r
+
+    \    \"username\": \"rahulgupta06\",\r
+
+    \    \"email\": \"rahulgupta@gmail.com\",\r
+
+    \    \"phone\": \"+919199721523\",\r
+
+    \    \"password\": \"rahul123\",\r
+
+    \    \"bio\": \"It's Me Rahul\"\r
+
+    }"
+order: 1000

@@ -1,0 +1,18 @@
+$kind: http-request
+url: http://localhost:8080/api/auth/signup
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"Sohan Kumar Singh\",\r
+
+    \    \"email\" : \"sohankumarsingh@gmail.com\",\r
+
+    \    \"password\": \"H4C43\"\r
+
+    }\r
+
+    \r\n"
+settings: {}
+order: 1000

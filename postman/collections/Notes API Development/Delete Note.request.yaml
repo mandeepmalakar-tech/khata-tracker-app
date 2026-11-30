@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseURL}}/notes/0"
+method: DELETE
+auth:
+  type: noauth
+settings: {}
+order: 3000

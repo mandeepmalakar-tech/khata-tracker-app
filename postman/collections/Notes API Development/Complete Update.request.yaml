@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseURL}}/notes/0"
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"My Note\", \r
+
+    \    \"description\": \"My note is awesome.\"\r
+
+    }"
+auth:
+  type: noauth
+settings: {}
+order: 5000

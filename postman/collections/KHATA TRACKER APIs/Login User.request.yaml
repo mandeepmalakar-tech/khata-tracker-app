@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:4000/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"phone\": \"+919199721523\",\r
+
+    \    \"email\": \"rahulguptta@gmail.com\",\r
+
+    \    \"password\": \"rahul123\"\r
+
+    }"
+order: 2000

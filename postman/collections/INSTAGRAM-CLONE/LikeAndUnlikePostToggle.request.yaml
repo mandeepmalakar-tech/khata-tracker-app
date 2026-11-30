@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:4040/api/like/699b5ad2c21d6a51d27d365a
+method: POST
+headers:
+  Authorization: "{{bearer_token_19km}}"
+settings: {}
+order: 9000

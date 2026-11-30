@@ -1,0 +1,25 @@
+$kind: http-request
+url: http://localhost:8080/api/auth/me
+method: GET
+headers:
+  - key: Authorization
+    value: "{{bearer_token_118c}}"
+    $type: |-
+      {
+        "type": "",
+        "format": "",
+        "required": false,
+        "deprecated": false,
+        "default": "",
+        "enum": [],
+        "pattern": "",
+        "minLength": "",
+        "maxLength": "",
+        "minItems": "",
+        "maxItems": "",
+        "minimum": "",
+        "maximum": "",
+        "uniqueItems": false
+      }
+settings: {}
+order: 4000
