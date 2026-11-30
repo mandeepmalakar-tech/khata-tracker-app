@@ -5,89 +5,186 @@ const Joi = require("joi");
 const jwt = require("jsonwebtoken");
 const redis = require("../config/cache");
 
-// SIGNUP LOGIC
-exports.signup = async (req, res) => {
-  // validate the incoming request data
-  const schema = Joi.object({
-    username: Joi.string().required().min(3).max(30).alphanum(),
-    email: Joi.string().email().required(),
-    password: Joi.string().min(8).required(),
-    phone: Joi.string().trim().required().pattern(/^[6-9]\d{9}$/),
-    bio: Joi.string().max(500).optional(),
-  });
+const normalizePhone = (phone = "") =>
+  phone.replace(/\D/g, "").replace(/^(91|0)/, "");
 
-  const { error } = schema.validate(req.body);
+const setAuthCookie = (res, token) => {
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 24 * 60 * 60 * 1000, // 1 day in milliseconds
+  });
+};
+
+const signToken = (user) =>
+  jwt.sign(
+    {
+      id: user._id,
+      email: user.email,
+      phone: user.phone,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
+
+// SIGNUP LOGIC (register with email or phone, or both)
+exports.signup = async (req, res) => {
+  const preparedBody = {
+    ...req.body,
+    ...(req.body.phone ? { phone: normalizePhone(req.body.phone) } : {}),
+  };
+
+  const schema = Joi.object({
+    name: Joi.string().trim().min(2).max(60).optional(),
+    username: Joi.string().trim().min(3).max(30).alphanum().optional(),
+    email: Joi.string().trim().lowercase().email().optional(),
+    phone: Joi.string()
+      .trim()
+      .pattern(/^[6-9]\d{9}$/)
+      .optional(),
+    password: Joi.string().min(8).required(),
+    bio: Joi.string().trim().max(500).optional(),
+  }).or("email", "phone");
+
+  const { error, value } = schema.validate(preparedBody, {
+    abortEarly: false,
+    stripUnknown: true,
+  });
 
   if (error) {
     return res.status(400).json({
+      success: false,
       Message: "Validation Error",
       Error: error.details[0].message,
     });
   }
 
   try {
-    const { username, email, bio, password } = req.body;
+    const { name, username, email, phone, bio, password } = value;
 
-    // hash the user password before storing
-    const hashedPassword = await bcrypt.hash(10, password);
+    // 1. Plain password first, salt rounds (10) second
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // 2. Only include defined optional/identifier fields so unique sparse indexes don't collide on undefined
+    const userPayload = {
+      password: hashedPassword,
+      ...(name ? { name } : {}),
+      ...(username ? { username } : {}),
+      ...(email ? { email } : {}),
+      ...(phone ? { phone } : {}),
+      ...(bio !== undefined ? { bio } : {}),
+    };
+
     let createdUser;
     try {
-      createdUser = await User.create({
-        username,
-        email,
-        password: hashedPassword,
-        bio,
-      });
+      createdUser = await User.create(userPayload);
     } catch (err) {
-      // handle duplicate username and error
       if (err.code === 11000) {
-        return res.status(400).json({
-          Message: "User or Email already exists",
+        return res.status(409).json({
+          success: false,
+          Message: "Account with this email or phone already exists",
         });
       }
-      // throw the error if it is not a duplicate key error
       throw err;
     }
 
-    // generate a JWT token for the user
-    const token = jwt.sign(
-      {
-        id: createdUser._id,
-        email: createdUser.email,
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "1d" },
-    );
+    const token = signToken(createdUser);
+    setAuthCookie(res, token);
 
-    // set cookie to browser with security options by res.cookie method
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production", // HTTP only in production
-      sameSite: "strict", // CSRF Protection
-      maxAge: 24 * 60 * 60 * 1000, // 1day in millisecond
-    });
-
-    // prepare user response without the password
     const userResponse = createdUser.toObject();
     delete userResponse.password;
 
-    // send the success response and token with user data using res.json method
     return res.status(201).json({
+      success: true,
+      token,
       Message: "User Created Successfully.",
       user: userResponse,
     });
   } catch (err) {
-    // Log error for debugging purpose
     console.log(`Signup Error: ${err}`);
-    // send generic message to the client
     return res.status(500).json({
+      success: false,
       Message: "Registration failed. Please try again later.",
     });
   }
 };
 
-// LOGIN LOGIC
-exports.login = async (req, res) => {};
+// LOGIN LOGIC (login with email or phone + password)
+exports.login = async (req, res) => {
+  const preparedBody = {
+    ...req.body,
+    ...(req.body.phone ? { phone: normalizePhone(req.body.phone) } : {}),
+  };
+
+  const schema = Joi.object({
+    email: Joi.string().trim().lowercase().email(),
+    phone: Joi.string().trim().pattern(/^[6-9]\d{9}$/),
+    password: Joi.string().required(),
+  }).or("email", "phone");
+
+  const { error, value } = schema.validate(preparedBody, {
+    abortEarly: false,
+    stripUnknown: true,
+  });
+
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      Message: "Validation Error",
+      Error: error.details[0].message,
+    });
+  }
+
+  try {
+    const { email, phone, password } = value;
+
+    // Build $or only from provided identifiers
+    const identifierFilters = [];
+    if (email) identifierFilters.push({ email });
+    if (phone) identifierFilters.push({ phone });
+
+    // If `password` has `select: false` on your User schema, keep `.select("+password")`
+    const userExist = await User.findOne({ $or: identifierFilters }).select("+password");
+
+    // Use the exact same generic error & status for missing user or wrong password
+    if (!userExist) {
+      return res.status(401).json({
+        success: false,
+        Message: "Invalid credentials",
+      });
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, userExist.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        success: false,
+        Message: "Invalid credentials",
+      });
+    }
+
+    const token = signToken(userExist);
+    setAuthCookie(res, token);
+
+    const userResponse = userExist.toObject();
+    delete userResponse.password;
+
+    return res.status(200).json({
+      success: true,
+      token,
+      Message: "User LoggedIn Successfully",
+      user: userResponse,
+    });
+  } catch (error) {
+    console.log(`Login Error: ${error}`);
+    return res.status(500).json({
+      success: false,
+      Message: "Login failed. please try again",
+    });
+  }
+};
+
+
 
 // LOGOUT LOGIC (also use blacklisting concept here)
 exports.logout = async (req, res) => {};
