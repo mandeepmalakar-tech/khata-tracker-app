@@ -194,12 +194,13 @@ const COOKIE_OPTIONS = {
 
 exports.logout = async (req, res) => {
   try {
-    const token = req.cookies?.token;
+    const token = req.token; // middleware ne set kiya
+    const ttl = req.user.exp - Math.floor(Date.now() / 1000); // seconds left
 
-    if (token) {
-      await redis.set(token, Date.now().toString(), "EX", 60 * 60);
+    if (ttl > 0) {
+      await redis.set(`blacklist:${token}`, "1", "EX", ttl);
     }
-
+    
     res.clearCookie("token", COOKIE_OPTIONS);
 
     return res.status(200).json({
