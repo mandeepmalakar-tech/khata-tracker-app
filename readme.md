@@ -92,7 +92,7 @@ khata-tracker-app/
 
 ```bash
 # clone
-git clone https://github.com/<your-username>/khata-tracker-app.git
+git clone https://github.com/mandeepmalakar-tech/khata-tracker-app.git
 cd khata-tracker-app
 
 # backend
