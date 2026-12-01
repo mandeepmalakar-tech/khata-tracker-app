@@ -10,15 +10,14 @@ app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 app.use(cookieParser());
 
-
-// ======== DATABASE  ========= 
-connectDB();
-
 // ======== CHECK JWT_SECRET ======
 if(!process.env.JWT_SECRET){
     console.error("FATAL ERROR: JWT_SECRET not configured");
     process.exit(1);
 }
+
+// ======== DATABASE CONNECTION ======
+connectDB();
 
 // ======== ROUTES ==========
 app.use("/api/auth", authRoutes);

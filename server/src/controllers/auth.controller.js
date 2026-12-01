@@ -3,7 +3,7 @@ const User = require("../models/user.model");
 const bcrypt = require("bcrypt");
 const Joi = require("joi");
 const jwt = require("jsonwebtoken");
-// const redis = require("../config/cache");
+const redis = require("../config/cache.config");
 
 const normalizePhone = (phone = "") =>
   phone.replace(/\D/g, "").replace(/^(91|0)/, "");
@@ -185,5 +185,32 @@ exports.login = async (req, res) => {
 
 
 
-// LOGOUT LOGIC (also use blacklisting concept here)
-exports.logout = async (req, res) => {};
+// LOGOUT LOGIC
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict",
+};
+
+exports.logout = async (req, res) => {
+  try {
+    const token = req.cookies?.token;
+
+    if (token) {
+      await redis.set(token, Date.now().toString(), "EX", 60 * 60);
+    }
+
+    res.clearCookie("token", COOKIE_OPTIONS);
+
+    return res.status(200).json({
+      message: "Logout Successfully.",
+      status: "success",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Logout Failed. Please try again.",
+      Error: error.message,
+      status: "failed",
+    });
+  }
+};

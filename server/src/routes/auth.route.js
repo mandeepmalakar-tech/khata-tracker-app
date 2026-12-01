@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
-const { signup, login } = require("../controllers/auth.controller");
-const app = require("../app");
+const authMiddleware = require("../middleware/auth.middleware");
+const { signup, login, logout } = require("../controllers/auth.controller");
 
 // @route      POST /api/auth/signup
 // @desc       Register a new user
@@ -13,6 +13,10 @@ router.post("/signup", signup);
 // @access     Public
 router.post("/login", login);
 
+// @route      POST /api/auth/logout
+// @desc       Logout User
+// @access     Private
+router.post("/logout", authMiddleware, logout);
 
-// export the router to be used in app.js 
+// export the router to be used in app.js
 module.exports = router;
