@@ -4,6 +4,7 @@ const app = express();
 const cookieParser = require("cookie-parser");
 const connectDB = require("./config/db.config");
 const authRoutes = require("./routes/auth.route");
+const partyRoutes = require("./routes/party.route");
 
 // ======== MIDDLEWARES =========
 app.use(express.json());
@@ -21,5 +22,6 @@ connectDB();
 
 // ======== ROUTES ==========
 app.use("/api/auth", authRoutes);
+app.use("/api/parties", partyRoutes);
 
 module.exports = app;
