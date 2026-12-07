@@ -92,10 +92,11 @@ exports.getParties = async (req, res) => {
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
-    console.log(`Get Parties Error: ${err}`);
+    console.log(`Get Parties Error: ${error}`);
     return res.status(500).json({
       success: false,
       Message: "Failed to fetch parties. please try again later"
     });
   }
 };
+
