@@ -1,6 +1,7 @@
 const Party = require("../models/party.model");
 const Joi = require("joi");
 const normalizePhone = require("../utils/phone.util");
+const { default: mongoose } = require("mongoose");
 
 // Add-Party Controller
 exports.addParty = async (req, res) => {
@@ -95,8 +96,43 @@ exports.getParties = async (req, res) => {
     console.log(`Get Parties Error: ${error}`);
     return res.status(500).json({
       success: false,
-      Message: "Failed to fetch parties. please try again later"
+      Message: "Failed to fetch parties. Please try again later",
     });
   }
 };
 
+// Delete Party with id Controller
+exports.deleteParty = async (req, res) => {
+  try {
+    const { id } = req.params; // which party want to get deleted.
+    const userId = req.user.id; // which user want to delete the party.
+    // check if party id is valid?
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Party Id.",
+      });
+    }
+    const deletedParty = await Party.findOneAndDelete({
+      _id: id,
+      user: userId,
+    });
+    // Party nahi mili ya kisi aur ki hai, dono case mein 404
+    if (!deletedParty) {
+      return res.status(404).json({
+        success: false,
+        message: "Party not found.",
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      message: "Party deleted successfully.",
+    });
+  } catch (error) {
+    console.log(`Delete Party Error: ${error}`);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete party. Please try again later.",
+    });
+  }
+};
