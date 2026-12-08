@@ -117,7 +117,7 @@ exports.deleteParty = async (req, res) => {
       _id: id,
       user: userId,
     });
-    // Party nahi mili ya kisi aur ki hai, dono case mein 404
+    // Either party not found or Party belongs to other person.
     if (!deletedParty) {
       return res.status(404).json({
         success: false,
