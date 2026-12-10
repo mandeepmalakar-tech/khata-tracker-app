@@ -136,8 +136,3 @@ exports.deleteParty = async (req, res) => {
     });
   }
 };
-
-asjdlfkaj a
-sldfjdaksjdf 
-aldjfskadjf 
-asldkfjlkasdfj 
