@@ -136,3 +136,5 @@ exports.deleteParty = async (req, res) => {
     });
   }
 };
+
+poer in the marriage 
