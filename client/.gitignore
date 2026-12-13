@@ -24,3 +24,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+/Manware-s-AI-Learning-Toolkit/

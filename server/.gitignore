@@ -4,3 +4,4 @@ dist
 *.log
 .mongo-data
 .mongo-log
+/Manware-s-AI-Learning-Toolkit/
