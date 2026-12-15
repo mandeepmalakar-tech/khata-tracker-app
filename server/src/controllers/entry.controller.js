@@ -128,3 +128,51 @@ exports.getEntries = async (req, res) => {
     });
   }
 };
+
+// Update the isPaid status of an entry (Controller)
+exports.updateEntry = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const id = req.params.id;
+
+    // check if id is valid or not
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        Message: "Invalid Entry ID.",
+      });
+    }
+
+    // Atomic update
+    const updatedEntry = await Entry.findOneAndUpdate(
+      { _id: id, user: userId, isPaid: false },
+      { isPaid: true, paidAt: new Date() },
+      { new: true },
+    );
+    
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      Message: "Failed to Update the Entry. please try again later.",
+    });
+  }
+};
+
+// Steps (tu khud likh)
+// id = req.params.id, userId = req.user.id
+// mongoose.isValidObjectId(id), galat ho toh 400
+// Atomic update:
+// js
+// Entry.findOneAndUpdate(
+//   { _id: id, user: userId, isPaid: false },
+//   { isPaid: true, paidAt: new Date() },
+//   { new: true }
+// )
+// Agar result mila: 200 ke saath updated entry
+// Agar result null aaya, toh do wajah ho sakti hain, aur dono ke status alag hain:
+// Entry hai hi nahi (ya kisi aur ki hai): 404
+// Entry hai par pehle se paid hai: 400
+
+// Farak pakadne ke liye ab Entry.findOne({ _id: id, user: userId }) chala. Nahi mili toh 404, mili toh matlab already paid, toh 400.
+
+// catch (err) mein log aur 500
