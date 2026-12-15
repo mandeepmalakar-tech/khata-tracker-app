@@ -149,7 +149,19 @@ exports.updateEntry = async (req, res) => {
       { isPaid: true, paidAt: new Date() },
       { new: true },
     );
-    
+
+    if (!updatedEntry) {
+      return res.status(400).json({
+        success: false,
+        Message: "Entry not found or already paid.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      Message: "Entry updated successfully.",
+      entry: updatedEntry,
+    })
   } catch (error) {
     return res.status(500).json({
       success: false,
