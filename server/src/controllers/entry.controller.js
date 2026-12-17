@@ -170,6 +170,9 @@ exports.updateEntry = async (req, res) => {
   }
 };
 
+dentist archade
+
+
 // Steps (tu khud likh)
 // id = req.params.id, userId = req.user.id
 // mongoose.isValidObjectId(id), galat ho toh 400
