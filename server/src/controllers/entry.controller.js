@@ -161,7 +161,7 @@ exports.updateEntry = async (req, res) => {
       success: true,
       Message: "Entry updated successfully.",
       entry: updatedEntry,
-    })
+    });
   } catch (error) {
     return res.status(500).json({
       success: false,
@@ -170,3 +170,42 @@ exports.updateEntry = async (req, res) => {
   }
 };
 
+// Delete an entry (Controller)
+exports.deleteEntry = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const entryId = req.params.id;
+
+    // check if entryId is valid or not
+    if (!mongoose.isValidObjectId(entryId)) {
+      return res.status(400).json({
+        success: false,
+        Message: "Invalid Entry ID.",
+      });
+    }
+
+    // Delete the Entry
+    const deletedEntry = await Entry.findOneAndDelete({
+      _id: entryId,
+      user: userId,
+    });
+
+    if(!deletedEntry){
+      return res.status(404).json({
+        success: false,
+        Message: "Entry not Found!"
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      Message: "Entry deleted successfully.",
+    })
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      Message: "Failed to Delete the Entry. please try again later.",
+    });
+  }
+};

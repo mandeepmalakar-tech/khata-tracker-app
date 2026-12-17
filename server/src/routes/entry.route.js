@@ -1,7 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const {
-  addEntry, getEntries
+  addEntry, getEntries,
+  updateEntry,
+  deleteEntry
 } = require("../controllers/entry.controller");
 const authMiddleware = require("../middleware/auth.middleware");
 
@@ -14,5 +16,15 @@ router.post("/", authMiddleware, addEntry);
 // @desc     : Get Entries
 // @access   : Private
 router.get("/", authMiddleware, getEntries);
+
+// @route    : PATCH /api/entries
+// @desc     : Update Entries
+// @access   : Private
+router.get("/", authMiddleware, updateEntry);
+
+// @route    : DELETE /api/entries
+// @desc     : Delete Entries
+// @access   : Private
+router.get("/", authMiddleware, deleteEntry);
 
 module.exports = router;
