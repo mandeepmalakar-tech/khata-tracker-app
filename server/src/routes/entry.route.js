@@ -20,11 +20,11 @@ router.get("/", authMiddleware, getEntries);
 // @route    : PATCH /api/entries
 // @desc     : Update Entries
 // @access   : Private
-router.get("/", authMiddleware, updateEntry);
+router.patch("/:id/paid", authMiddleware, updateEntry);
 
 // @route    : DELETE /api/entries
 // @desc     : Delete Entries
 // @access   : Private
-router.get("/", authMiddleware, deleteEntry);
+router.delete("/:id", authMiddleware, deleteEntry);
 
 module.exports = router;

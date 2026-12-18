@@ -6,6 +6,7 @@ const connectDB = require("./config/db.config");
 const authRoutes = require("./routes/auth.route");
 const partyRoutes = require("./routes/party.route");
 const entryRoutes = require("./routes/entry.route");
+const summaryRoutes = require("./routes/summary.route");
 
 // ======== MIDDLEWARES =========
 app.use(express.json());
@@ -25,5 +26,6 @@ connectDB();
 app.use("/api/auth", authRoutes);
 app.use("/api/parties", partyRoutes);
 app.use("/api/entries", entryRoutes);
+app.use("/api/summary", summaryRoutes);
 
 module.exports = app;
