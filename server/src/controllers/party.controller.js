@@ -1,3 +1,4 @@
+const Entry = require("../models/entry.model");
 const Party = require("../models/party.model");
 const Joi = require("joi");
 const normalizePhone = require("../utils/phone.util");
@@ -113,17 +114,21 @@ exports.deleteParty = async (req, res) => {
         message: "Invalid Party Id.",
       });
     }
-    const deletedParty = await Party.findOneAndDelete({
+    const party = await Party.findOne({
       _id: id,
       user: userId,
     });
     // Either party not found or Party belongs to other person.
-    if (!deletedParty) {
+    if (!party) {
       return res.status(404).json({
         success: false,
         message: "Party not found.",
       });
     }
+
+    await Entry.deleteMany({ party: id, user: userId });
+    await party.deleteOne();
+
     return res.status(200).json({
       success: true,
       message: "Party deleted successfully.",

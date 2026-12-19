@@ -4,9 +4,8 @@ const bcrypt = require("bcrypt");
 const Joi = require("joi");
 const jwt = require("jsonwebtoken");
 const redis = require("../config/cache.config");
+const normalizePhone = require("../utils/phone.util");
 
-const normalizePhone = (phone = "") =>
-  phone.replace(/\D/g, "").replace(/^(91|0)/, "");
 
 const setAuthCookie = (res, token) => {
   res.cookie("token", token, {
