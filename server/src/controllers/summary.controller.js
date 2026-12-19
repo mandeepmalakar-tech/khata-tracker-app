@@ -41,3 +41,9 @@ exports.getSummary = async (req, res) => {
     });
   }
 };
+
+
+
+just for streak managed 
+------------------------
+line 1 
