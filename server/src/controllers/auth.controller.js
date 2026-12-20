@@ -54,7 +54,7 @@ exports.signup = async (req, res) => {
   if (error) {
     return res.status(400).json({
       success: false,
-      Message: "Validation Error",
+      message: "Validation Error",
       Error: error.details[0].message,
     });
   }
@@ -82,7 +82,7 @@ exports.signup = async (req, res) => {
       if (err.code === 11000) {
         return res.status(409).json({
           success: false,
-          Message: "Account with this email or phone already exists",
+          message: "Account with this email or phone already exists",
         });
       }
       throw err;
@@ -97,14 +97,14 @@ exports.signup = async (req, res) => {
     return res.status(201).json({
       success: true,
       token,
-      Message: "User Created Successfully.",
+      message: "User Created Successfully.",
       user: userResponse,
     });
   } catch (err) {
     console.log(`Signup Error: ${err}`);
     return res.status(500).json({
       success: false,
-      Message: "Registration failed. Please try again later.",
+      message: "Registration failed. Please try again later.",
     });
   }
 };
@@ -130,7 +130,7 @@ exports.login = async (req, res) => {
   if (error) {
     return res.status(400).json({
       success: false,
-      Message: "Validation Error",
+      message: "Validation Error",
       Error: error.details[0].message,
     });
   }
@@ -150,7 +150,7 @@ exports.login = async (req, res) => {
     if (!userExist) {
       return res.status(401).json({
         success: false,
-        Message: "Invalid credentials",
+        message: "Invalid credentials",
       });
     }
 
@@ -158,7 +158,7 @@ exports.login = async (req, res) => {
     if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
-        Message: "Invalid credentials",
+        message: "Invalid credentials",
       });
     }
 
@@ -171,13 +171,13 @@ exports.login = async (req, res) => {
     return res.status(200).json({
       success: true,
       token,
-      Message: "User LoggedIn Successfully.",
+      message: "User LoggedIn Successfully.",
     });
   } catch (error) {
     console.log(`Login Error: ${error}`);
     return res.status(500).json({
       success: false,
-      Message: "Login failed. please try again",
+      message: "Login failed. please try again",
     });
   }
 };

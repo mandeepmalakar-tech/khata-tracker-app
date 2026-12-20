@@ -2,7 +2,7 @@ const Entry = require("../models/entry.model");
 const Party = require("../models/party.model");
 const Joi = require("joi");
 const normalizePhone = require("../utils/phone.util");
-const { default: mongoose } = require("mongoose");
+const mongoose = require("mongoose");
 
 // Add-Party Controller
 exports.addParty = async (req, res) => {
@@ -31,7 +31,7 @@ exports.addParty = async (req, res) => {
   if (error) {
     return res.status(400).json({
       success: false,
-      Message: "Validation Error",
+      message: "Validation Error",
       Error: error.details[0].message,
     });
   }
@@ -47,7 +47,7 @@ exports.addParty = async (req, res) => {
       if (err.code === 11000) {
         return res.status(409).json({
           success: false,
-          Message: "A party with this phone number already exists.",
+          message: "A party with this phone number already exists.",
         });
       }
       throw err;
@@ -55,21 +55,20 @@ exports.addParty = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      Message: "Party added successfully.",
+      message: "Party added successfully.",
       party,
     });
   } catch (err) {
     console.log(`Add Party Error: ${err}`);
     return res.status(500).json({
       success: false,
-      Message: "Failed to add party. Please try again later.",
+      message: "Failed to add party. Please try again later.",
     });
   }
 };
 
 // Get-All Parties Controller
 exports.getParties = async (req, res) => {
-  const body = req.body || {};
   try {
     const userId = req.user.id;
     // parse the page and limit with default and caps
@@ -134,7 +133,7 @@ exports.getParties = async (req, res) => {
     console.log(`Get Parties Error: ${error}`);
     return res.status(500).json({
       success: false,
-      Message: "Failed to fetch parties. Please try again later",
+      message: "Failed to fetch parties. Please try again later",
     });
   }
 };

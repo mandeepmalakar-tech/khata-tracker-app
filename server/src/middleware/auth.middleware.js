@@ -13,7 +13,7 @@ const authMiddleware = async (req, res, next) => {
     
     if (!token) {
       return res.status(401).json({
-        Message: "No Token Provided",
+        message: "No Token Provided",
       });
     }
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -22,7 +22,7 @@ const authMiddleware = async (req, res, next) => {
     const isBlackListed = await redis.get(`blacklist:${token}`);
     if (isBlackListed) {
       return res.status(401).json({
-        Message: "Token is blacklisted. Please login again.",
+        message: "Token is blacklisted. Please login again.",
       });
     }
 
@@ -32,7 +32,7 @@ const authMiddleware = async (req, res, next) => {
     next();
   } catch (error) {
     return res.status(401).json({
-      Message: "401 Unauthorized Access!",
+      message: "401 Unauthorized Access!",
       Error: error.message,
     });
   }

@@ -37,7 +37,7 @@ exports.getSummary = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       success: false,
-      Message: "Failed to fetch summary. please try again later.",
+      message: "Failed to fetch summary. please try again later.",
     });
   }
 };

@@ -93,7 +93,7 @@ exports.getEntries = async (req, res) => {
     if (!partyExists) {
       return res.status(404).json({
         success: false,
-        Message: "Party not found.",
+        message: "Party not found.",
       });
     }
 
@@ -124,7 +124,7 @@ exports.getEntries = async (req, res) => {
     console.log(`Get Entries Error: ${error}`);
     return res.status(500).json({
       success: false,
-      Message: "Failed to fetch entries. Please try again later.",
+      message: "Failed to fetch entries. Please try again later.",
     });
   }
 };
@@ -139,7 +139,7 @@ exports.updateEntry = async (req, res) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
-        Message: "Invalid Entry ID.",
+        message: "Invalid Entry ID.",
       });
     }
 
@@ -153,19 +153,19 @@ exports.updateEntry = async (req, res) => {
     if (!updatedEntry) {
       return res.status(400).json({
         success: false,
-        Message: "Entry not found or already paid.",
+        message: "Entry not found or already paid.",
       });
     }
 
     return res.status(200).json({
       success: true,
-      Message: "Entry updated successfully.",
+      message: "Entry updated successfully.",
       entry: updatedEntry,
     });
   } catch (error) {
     return res.status(500).json({
       success: false,
-      Message: "Failed to Update the Entry. please try again later.",
+      message: "Failed to Update the Entry. please try again later.",
     });
   }
 };
@@ -180,7 +180,7 @@ exports.deleteEntry = async (req, res) => {
     if (!mongoose.isValidObjectId(entryId)) {
       return res.status(400).json({
         success: false,
-        Message: "Invalid Entry ID.",
+        message: "Invalid Entry ID.",
       });
     }
 
@@ -193,19 +193,19 @@ exports.deleteEntry = async (req, res) => {
     if(!deletedEntry){
       return res.status(404).json({
         success: false,
-        Message: "Entry not Found!"
+        message: "Entry not Found!"
       })
     }
 
     return res.status(200).json({
       success: true,
-      Message: "Entry deleted successfully.",
+      message: "Entry deleted successfully.",
     })
 
   } catch (error) {
     return res.status(500).json({
       success: false,
-      Message: "Failed to Delete the Entry. please try again later.",
+      message: "Failed to Delete the Entry. please try again later.",
     });
   }
 };
