@@ -77,7 +77,7 @@ exports.getParties = async (req, res) => {
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 50);
 
     const filter = { user: userId };
-    const [parties, total] = await Promise.all([
+    const [partyRecords, total] = await Promise.all([
       Party.find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
@@ -85,6 +85,43 @@ exports.getParties = async (req, res) => {
         .lean(),
       Party.countDocuments(filter),
     ]);
+
+    const partyIds = partyRecords.map((party) => party._id);
+    let rows = [];
+
+    if (partyIds.length > 0) {
+      rows = await Entry.aggregate([
+        {
+          $match: {
+            user: new mongoose.Types.ObjectId(userId),
+            isPaid: false,
+            party: { $in: partyIds },
+          },
+        },
+        {
+          $group: {
+            _id: "$party",
+            balance: {
+              $sum: {
+                $cond: [
+                  { $eq: ["$type", "GAVE"] },
+                  "$amount",
+                  { $multiply: ["$amount", -1] },
+                ],
+              },
+            },
+          },
+        },
+      ]);
+    }
+
+    const balancesByParty = new Map(
+      rows.map((row) => [String(row._id), row.balance]),
+    );
+    const parties = partyRecords.map((party) => ({
+      ...party,
+      balance: balancesByParty.get(String(party._id)) ?? 0,
+    }));
 
     return res.status(200).json({
       success: true,
