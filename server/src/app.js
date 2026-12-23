@@ -27,7 +27,9 @@ if(!process.env.JWT_SECRET){
 }
 
 // ======== DATABASE CONNECTION ======
-connectDB();
+if (process.env.NODE_ENV !== "test") {
+  connectDB();
+}
 
 // ======== ROUTES ==========
 app.use("/api/auth", authRoutes);
