@@ -28,6 +28,10 @@ Every home and small shop keeps udhaar on paper. Pages get lost, entries get dis
 | Auth     | JWT, bcrypt                           |
 | Testing  | Jest, Supertest                       |
 
+## Architecture
+
+![Khata Tracker architecture](./khata_tracker_architecture.png)
+
 ## Data Model
 
 ```
