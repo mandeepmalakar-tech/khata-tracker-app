@@ -1,5 +1,7 @@
 const request = require("supertest");
 const app = require("../../src/app");
+const Party = require("../../src/models/party.model");
+const { auth, createParty, createUser } = require("../helpers");
 
 describe("party routes", () => {
   it("returns 401 when listing parties without a token", async () => {
@@ -79,5 +81,18 @@ describe("party routes", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.party.user).toBe(userId); // token wala user, body wala nahi
+  });
+
+  it("does not allow a user to delete another user's party", async () => {
+    const owner = createUser();
+    const otherUser = createUser();
+    const created = await createParty(owner.token);
+
+    const res = await request(app)
+      .delete(`/api/parties/${created.body.party._id}`)
+      .set(auth(otherUser.token));
+
+    expect(res.status).toBe(404);
+    expect(await Party.countDocuments()).toBe(1);
   });
 });
