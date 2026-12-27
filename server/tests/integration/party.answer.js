@@ -111,7 +111,7 @@ describe("GET /api/parties", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.parties).toEqual([]);
-    expect(res.body.total).toBe(0);
+    expect(res.body.total).toBe(0); 
   });
 
   it("paginates the results", async () => {

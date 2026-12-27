@@ -51,10 +51,10 @@ describe("METHOD /route", () => {
 
 ### DELETE /api/parties/:id
 
-- [ ] Bina token
-- [ ] Apni party delete
-- [ ] Doosre user ki party
-- [ ] Galat format ki id
+- [x] Bina token
+- [x] Apni party delete
+- [x] Doosre user ki party
+- [x] Galat format ki id
 - [ ] Sahi format, par party exist nahi karti
 - [ ] Party ke saath uski entries bhi delete
 
