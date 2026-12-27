@@ -77,3 +77,52 @@ describe("POST /api/parties", () => {
     expect(res.body.party.user).toBe(userId);
   });
 });
+
+describe("GET /api/parties", () => {
+  it("return 401 without a token ", async () => {
+    const res = await request(app).get("/api/parties");
+
+    expect(res.status).toBe(401);
+  });
+
+  it("returns only the logged-in user's parties", async () => {
+    const a = createUser();
+    const b = createUser();
+    await createParty(a.token, { phone: "9876543201" });
+    await createParty(a.token, { phone: "9876543202" });
+    await createParty(b.token, { phone: "9876543203" });
+
+    const res = await request(app).get("/api/parties").set(auth(a.token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(2);
+    expect(res.body.parties).toHaveLength(2);
+    expect(res.body.parties.every((p) => p.user === a.userId)).toBe(true);
+  });
+
+  it("returns an empty list for a new user", async () => {
+    const { token } = createUser();
+    const res = await request(app).get("/api/parties").set(auth(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.parties).toEqual([]);
+    expect(res.body.total).toBe(0);
+  });
+
+  it("paginates the results", async () => {
+    const { token } = createUser();
+    for (let i = 0; i < 5; i++) {
+      await createParty(token, { phone: `987654320${i}` });
+    }
+
+    const res = await request(app)
+      .get("/api/parties")
+      .query({ page: 3, limit: 2 })
+      .set(auth(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.parties).toHaveLength(1);
+    expect(res.body.total).toBe(5);
+    expect(res.body.totalPages).toBe(3);
+  });
+});

@@ -44,10 +44,10 @@ describe("METHOD /route", () => {
 
 ### GET /api/parties
 
-- [ ] Bina token
-- [ ] Sirf apni parties dikhti hain
-- [ ] Naye user ko khali list
-- [ ] Pagination (5 parties, page 3, limit 2)
+- [x] Bina token
+- [x] Sirf apni parties dikhti hain
+- [x] Naye user ko khali list
+- [x] Pagination (5 parties, page 3, limit 2)
 
 ### DELETE /api/parties/:id
 
