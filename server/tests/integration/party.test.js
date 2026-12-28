@@ -9,7 +9,7 @@ const { auth, createParty, createUser } = require("../helpers");
 const newId = () => new mongoose.Types.ObjectId().toString();
 
 describe("POST /api/parties", () => {
-  it("return 401 without a token", async () => {
+  it("returns 401 without a token", async () => {
     const res = await request(app)
       .post("/api/parties")
       .send({ name: "Subham", phone: "9876543211" });
@@ -18,7 +18,7 @@ describe("POST /api/parties", () => {
     expect(await Party.countDocuments()).toBe(0);
   });
 
-  it("create a party with normalize phone and return 201", async () => {
+  it("creates a party with a normalized phone and returns 201", async () => {
     const { token, userId } = createUser();
     const res = await createParty(token, { phone: "+91 95085 91196" });
 
@@ -38,7 +38,7 @@ describe("POST /api/parties", () => {
     expect(await Party.countDocuments()).toBe(1);
   });
 
-  it("allow the same phone for a different user", async () => {
+  it("allows the same phone for a different user", async () => {
     const a = createUser();
     const b = createUser();
 
@@ -54,7 +54,6 @@ describe("POST /api/parties", () => {
     ["an invalid phone", { phone: "55" }],
     ["a too short name", { name: "A" }],
   ])("rejects %s with 400", async (_label, overrides) => {
-    // console.log(_label, overrides);
     const { token } = createUser();
     const res = await createParty(token, overrides);
 
@@ -63,11 +62,12 @@ describe("POST /api/parties", () => {
     expect(await Party.countDocuments()).toBe(0);
   });
 
-  it("reject an empty body with 400, not 500", async () => {
+  it("rejects an empty body with 400, not 500", async () => {
     const { token } = createUser();
     const res = await request(app).post("/api/parties").set(auth(token));
 
     expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
   });
 
   it("ignores a user id sent in the body", async () => {
@@ -80,7 +80,7 @@ describe("POST /api/parties", () => {
 });
 
 describe("GET /api/parties", () => {
-  it("return 401 without a token ", async () => {
+  it("returns 401 without a token", async () => {
     const res = await request(app).get("/api/parties");
 
     expect(res.status).toBe(401);
@@ -129,13 +129,13 @@ describe("GET /api/parties", () => {
 });
 
 describe("DELETE /api/parties/:id", () => {
-  it("return 401 without a token", async () => {
+  it("returns 401 without a token", async () => {
     const res = await request(app).delete(`/api/parties/${newId()}`);
 
     expect(res.status).toBe(401);
   });
 
-  it("delete the user's own party and return 200", async () => {
+  it("deletes the user's own party and returns 200", async () => {
     const { token } = createUser();
     const created = await createParty(token);
 
@@ -163,7 +163,7 @@ describe("DELETE /api/parties/:id", () => {
   it.each([
     ["an invalid id", "abc", 400],
     ["an id that does not exist", newId(), 404],
-  ])("handles %s", async (_labels, id, status) => {
+  ])("handles %s", async (_label, id, status) => {
     const { token } = createUser();
 
     const res = await request(app)
@@ -174,22 +174,43 @@ describe("DELETE /api/parties/:id", () => {
     expect(res.body.success).toBe(false);
   });
 
-  it("delete the entries of a deleted party", async () => {
+  it("deletes the entries of a deleted party", async () => {
     const { token } = createUser();
-    const created = await createParty(token);
-    const partyId = created.body.party._id;
+    // Party 1
+    const party1 = await createParty(token, { phone: "9876543210" });
+    const party1ID = party1.body.party._id;
+
+    // Party 2
+    const party2 = await createParty(token, { phone: "9876543220" });
+    const party2ID = party2.body.party._id;
+
+    // create the Entry for Party1
     await request(app)
       .post("/api/entries")
       .set(auth(token))
-      .send({ party: partyId, type: "GAVE", amount: 50000 });
+      .send({ party: party1ID, type: "GAVE", amount: 50000 });
 
-    expect(await Entry.countDocuments({ party: partyId })).toBe(1);
+    // create the Entry for Party2
+    await request(app)
+    .post("/api/entries")
+    .set(auth(token))
+    .send({
+      party: party2ID,
+      type: "GAVE",
+      amount: 80000,
+    });
 
+    // check entries count before delete
+    expect(await Entry.countDocuments({ party: party1ID })).toBe(1);
+    expect(await Entry.countDocuments({ party: party2ID })).toBe(1);
+
+    // delete the party1
     const res = await request(app)
-      .delete(`/api/parties/${partyId}`)
+      .delete(`/api/parties/${party1ID}`)
       .set(auth(token));
 
     expect(res.status).toBe(200);
-    expect(await Entry.countDocuments({ party: partyId })).toBe(0);
+    expect(await Entry.countDocuments({ party: party1ID })).toBe(0);
+    expect(await Entry.countDocuments({ party: party2ID })).toBe(1);
   });
 });

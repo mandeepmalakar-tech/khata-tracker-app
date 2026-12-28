@@ -55,8 +55,8 @@ describe("METHOD /route", () => {
 - [x] Apni party delete
 - [x] Doosre user ki party
 - [x] Galat format ki id
-- [ ] Sahi format, par party exist nahi karti
-- [ ] Party ke saath uski entries bhi delete
+- [x] Sahi format, par party exist nahi karti
+- [x] Party ke saath uski entries bhi delete
 
 Status code har test ke liye **pehle khud socho**, phir controller se match karo.
 
