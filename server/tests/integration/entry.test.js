@@ -26,6 +26,5 @@ const VALID_ENTRY_ID = new mongoose.Types.ObjectId().toString();
 const USER_ID = "user123";
 
 afterEach(() => {
-  jest.clearAllMocks();
-});
-
+    jest.clearAllMocks();
+})
