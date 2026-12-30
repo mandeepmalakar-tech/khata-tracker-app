@@ -4,20 +4,21 @@ const app = require("../../src/app");
 const Entry = require("../../src/models/entry.model");
 const { auth, createUser, createParty } = require("../helpers");
 
-const newId = new mongoose.Types.ObjectId().toString();
+const newId = () => new mongoose.Types.ObjectId().toString();
 
 // user and their one party
 const setupParty = async () => {
-  const { token, userId } = createUser();
+  const { token, userId } = await createUser();
   const partyId = (await createParty(token)).body.party._id;
   return { token, userId, partyId };
 };
 
-const postEntry = (token, partyId, overrides = {}) =>
-  request(app)
+const postEntry = (token, partyId, overrides = {}) => {
+  return request(app)
     .post("/api/entries")
     .set(auth(token))
     .send({ party: partyId, type: "GAVE", amount: 50000, ...overrides });
+};
 
 // user + party + ek entry
 const setupEntry = async () => {
@@ -26,3 +27,25 @@ const setupEntry = async () => {
   return { ...data, entryId };
 };
 
+// ======== tests are written from here ===========
+describe("POST /api/entries", () => {
+  it("returns 401 without a token", async () => {
+    const res = await request(app)
+      .post("/api/entries")
+      .send({ party: newId(), type: "GAVE", amount: 30000 });
+
+    expect(res.status).toBe(401);
+    expect(await Entry.countDocuments()).toBe(0);
+  });
+
+  it("create an entry and return 201", async () => {
+    const { token, userId, partyId } = await setupParty();
+    const res = await postEntry(token, partyId);
+
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.entry.user).toBe(userId);
+    expect(res.body.entry.party).toBe(partyId);
+    expect(await Entry.countDocuments({ user: userId })).toBe(1);
+  });
+});

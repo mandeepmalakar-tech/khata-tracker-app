@@ -8,13 +8,13 @@ const newId = () => new mongoose.Types.ObjectId().toString();
 
 // user + uski ek party
 const setupParty = async () => {
-  const { token, userId } = createUser();
+  const { token, userId } = await createUser();
   const partyId = (await createParty(token)).body.party._id;
   return { token, userId, partyId };
 };
 
 const postEntry = (token, partyId, overrides = {}) =>
-  request(app)
+   request(app)
     .post("/api/entries")
     .set(auth(token))
     .send({ party: partyId, type: "GAVE", amount: 50000, ...overrides });
