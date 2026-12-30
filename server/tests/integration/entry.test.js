@@ -1,30 +1,28 @@
+const request = require("supertest");
 const mongoose = require("mongoose");
-const entryController = require("../../src/controllers/entry.controller");
+const app = require("../../src/app");
 const Entry = require("../../src/models/entry.model");
-const Party = require("../../src/models/party.model");
+const { auth, createUser, createParty } = require("../helpers");
 
-jest.mock("../models/entry.model");
-jest.mock("../models/party.model");
+const newId = new mongoose.Types.ObjectId().toString();
 
-// Helper to build a fake Express req/res pair
-function mockReqRes({
-  body = {},
-  query = {},
-  params = {},
-  userId = "user123",
-} = {}) {
-  const req = { body, query, params, user: { id: userId } };
-  const res = {
-    status: jest.fn().mockReturnThis(),
-    json: jest.fn().mockReturnThis(),
-  };
-  return { req, res };
-}
+// user and their one party
+const setupParty = async () => {
+  const { token, userId } = createUser();
+  const partyId = (await createParty(token)).body.party._id;
+  return { token, userId, partyId };
+};
 
-const VALID_PARTY_ID = new mongoose.Types.ObjectId().toString();
-const VALID_ENTRY_ID = new mongoose.Types.ObjectId().toString();
-const USER_ID = "user123";
+const postEntry = (token, partyId, overrides = {}) =>
+  request(app)
+    .post("/api/entries")
+    .set(auth(token))
+    .send({ party: partyId, type: "GAVE", amount: 50000, ...overrides });
 
-afterEach(() => {
-    jest.clearAllMocks();
-})
+// user + party + ek entry
+const setupEntry = async () => {
+  const data = await setupParty();
+  const entryId = (await postEntry(data.token, data.partyId)).body.entry._id;
+  return { ...data, entryId };
+};
+

@@ -1,437 +1,236 @@
+const request = require("supertest");
 const mongoose = require("mongoose");
-const entryController = require("../controllers/entry.controller");
-const Entry = require("../models/entry.model");
-const Party = require("../models/party.model");
+const app = require("../../src/app");
+const Entry = require("../../src/models/entry.model");
+const { auth, createParty, createUser } = require("../helpers");
 
-jest.mock("../models/entry.model");
-jest.mock("../models/party.model");
+const newId = () => new mongoose.Types.ObjectId().toString();
 
-// Helper to build a fake Express req/res pair
-function mockReqRes({
-  body = {},
-  query = {},
-  params = {},
-  userId = "user123",
-} = {}) {
-  const req = { body, query, params, user: { id: userId } };
-  const res = {
-    status: jest.fn().mockReturnThis(),
-    json: jest.fn().mockReturnThis(),
-  };
-  return { req, res };
-}
+// user + uski ek party
+const setupParty = async () => {
+  const { token, userId } = createUser();
+  const partyId = (await createParty(token)).body.party._id;
+  return { token, userId, partyId };
+};
 
-const VALID_PARTY_ID = new mongoose.Types.ObjectId().toString();
-const VALID_ENTRY_ID = new mongoose.Types.ObjectId().toString();
-const USER_ID = "user123";
+const postEntry = (token, partyId, overrides = {}) =>
+  request(app)
+    .post("/api/entries")
+    .set(auth(token))
+    .send({ party: partyId, type: "GAVE", amount: 50000, ...overrides });
 
-afterEach(() => {
-  jest.clearAllMocks();
+// user + party + ek entry
+const setupEntry = async () => {
+  const data = await setupParty();
+  const entryId = (await postEntry(data.token, data.partyId)).body.entry._id;
+  return { ...data, entryId };
+};
+
+describe("POST /api/entries", () => {
+  it("returns 401 without a token", async () => {
+    const res = await request(app)
+      .post("/api/entries")
+      .send({ party: newId(), type: "GAVE", amount: 50000 });
+
+    expect(res.status).toBe(401);
+    expect(await Entry.countDocuments()).toBe(0);
+  });
+
+  it("creates an entry and returns 201", async () => {
+    const { token, userId, partyId } = await setupParty();
+
+    const res = await postEntry(token, partyId);
+
+    expect(res.status).toBe(201);
+    expect(res.body.success).toBe(true);
+    expect(res.body.entry.user).toBe(userId);
+    expect(res.body.entry.party).toBe(partyId);
+    expect(await Entry.countDocuments({ user: userId })).toBe(1);
+  });
+
+  it("ignores user and isPaid sent in the body", async () => {
+    const { token, userId, partyId } = await setupParty();
+
+    const res = await postEntry(token, partyId, { user: newId(), isPaid: true });
+
+    expect(res.status).toBe(201);
+    expect(res.body.entry.user).toBe(userId);
+    expect(res.body.entry.isPaid).toBe(false);
+  });
+
+  it.each([
+    ["amount 0", { amount: 0 }],
+    ["a decimal amount", { amount: 50.5 }],
+    ["a wrong type", { type: "ABC" }],
+    ["an invalid party id", { party: "abc" }],
+  ])("rejects %s with 400", async (_label, overrides) => {
+    const { token, partyId } = await setupParty();
+
+    const res = await postEntry(token, partyId, overrides);
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(await Entry.countDocuments()).toBe(0);
+  });
+
+  it("rejects an empty body with 400, not 500", async () => {
+    const { token } = createUser();
+
+    const res = await request(app).post("/api/entries").set(auth(token));
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  it("returns 404 for another user's party", async () => {
+    const { partyId } = await setupParty();
+    const other = createUser();
+
+    const res = await postEntry(other.token, partyId);
+
+    expect(res.status).toBe(404);
+    expect(await Entry.countDocuments()).toBe(0);
+  });
 });
 
-describe("entry.controller", () => {
-  // ---------------------------------------------------------------------
-  // addEntry
-  // ---------------------------------------------------------------------
-  describe("addEntry", () => {
-    test("returns 400 when validation fails (missing required fields)", async () => {
-      const { req, res } = mockReqRes({ body: {} });
+describe("GET /api/entries", () => {
+  const getEntries = (token, query) =>
+    request(app).get("/api/entries").query(query).set(auth(token));
 
-      await entryController.addEntry(req, res);
+  it("returns 401 without a token", async () => {
+    const res = await request(app).get("/api/entries").query({ party: newId() });
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: false,
-          message: "Validation Error",
-        }),
-      );
-      expect(Entry.create).not.toHaveBeenCalled();
-    });
-
-    test("returns 400 when type is not GAVE or GOT", async () => {
-      const { req, res } = mockReqRes({
-        body: { party: VALID_PARTY_ID, type: "OTHER", amount: 100 },
-      });
-
-      await entryController.addEntry(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(Entry.create).not.toHaveBeenCalled();
-    });
-
-    test("returns 400 when amount is less than 1", async () => {
-      const { req, res } = mockReqRes({
-        body: { party: VALID_PARTY_ID, type: "GAVE", amount: 0 },
-      });
-
-      await entryController.addEntry(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-    });
-
-    test("returns 400 when party id is not a valid ObjectId", async () => {
-      const { req, res } = mockReqRes({
-        body: { party: "not-a-valid-id", type: "GAVE", amount: 100 },
-      });
-
-      await entryController.addEntry(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: false,
-          message: "Invalid party id.",
-        }),
-      );
-    });
-
-    test("returns 404 when party does not belong to user / does not exist", async () => {
-      Party.findOne.mockResolvedValue(null);
-      const { req, res } = mockReqRes({
-        body: { party: VALID_PARTY_ID, type: "GAVE", amount: 100 },
-      });
-
-      await entryController.addEntry(req, res);
-
-      expect(Party.findOne).toHaveBeenCalledWith({
-        _id: VALID_PARTY_ID,
-        user: USER_ID,
-      });
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: false,
-          message: "Party not found.",
-        }),
-      );
-      expect(Entry.create).not.toHaveBeenCalled();
-    });
-
-    test("creates entry and returns 201 on success", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-      const createdEntry = {
-        _id: VALID_ENTRY_ID,
-        user: USER_ID,
-        party: VALID_PARTY_ID,
-        type: "GAVE",
-        amount: 500,
-      };
-      Entry.create.mockResolvedValue(createdEntry);
-
-      const { req, res } = mockReqRes({
-        body: {
-          party: VALID_PARTY_ID,
-          type: "GAVE",
-          amount: 500,
-          note: "lunch",
-        },
-      });
-
-      await entryController.addEntry(req, res);
-
-      expect(Entry.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          user: USER_ID,
-          party: VALID_PARTY_ID,
-          type: "GAVE",
-          amount: 500,
-          note: "lunch",
-        }),
-      );
-      expect(res.status).toHaveBeenCalledWith(201);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true, entry: createdEntry }),
-      );
-    });
-
-    test("ignores extra/unknown fields like isPaid, paidAt, user (stripUnknown)", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-      Entry.create.mockResolvedValue({ _id: VALID_ENTRY_ID });
-
-      const { req, res } = mockReqRes({
-        body: {
-          party: VALID_PARTY_ID,
-          type: "GOT",
-          amount: 200,
-          isPaid: true,
-          paidAt: new Date(),
-          user: "someone-else",
-        },
-      });
-
-      await entryController.addEntry(req, res);
-
-      const createArg = Entry.create.mock.calls[0][0];
-      expect(createArg.user).toBe(USER_ID); // taken from token, not spoofable from body
-      expect(createArg).not.toHaveProperty("isPaid");
-      expect(createArg).not.toHaveProperty("paidAt");
-    });
-
-    test("returns 500 when Entry.create throws", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-      Entry.create.mockRejectedValue(new Error("db down"));
-
-      const { req, res } = mockReqRes({
-        body: { party: VALID_PARTY_ID, type: "GAVE", amount: 100 },
-      });
-
-      await entryController.addEntry(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ success: false }),
-      );
-    });
+    expect(res.status).toBe(401);
   });
 
-  // ---------------------------------------------------------------------
-  // getEntries
-  // ---------------------------------------------------------------------
-  describe("getEntries", () => {
-    test("returns 400 for invalid party id", async () => {
-      const { req, res } = mockReqRes({ query: { party: "bad-id" } });
+  it("returns only that party's entries, newest date first", async () => {
+    const { token, partyId } = await setupParty();
+    const otherPartyId = (await createParty(token, { phone: "9876543299" })).body.party._id;
+    await postEntry(token, partyId, { amount: 100, date: "2026-12-01" });
+    await postEntry(token, partyId, { amount: 200, date: "2026-12-20" });
+    await postEntry(token, otherPartyId, { amount: 300 });
 
-      await entryController.getEntries(req, res);
+    const res = await getEntries(token, { party: partyId });
 
-      expect(res.status).toHaveBeenCalledWith(400);
-    });
-
-    test("returns 404 when party not found for user", async () => {
-      Party.findOne.mockResolvedValue(null);
-      const { req, res } = mockReqRes({ query: { party: VALID_PARTY_ID } });
-
-      await entryController.getEntries(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(404);
-    });
-
-    test("returns paginated entries with defaults (page=1, limit=20)", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-
-      const entries = [{ _id: "e1" }, { _id: "e2" }];
-      const findChain = {
-        sort: jest.fn().mockReturnThis(),
-        skip: jest.fn().mockReturnThis(),
-        limit: jest.fn().mockReturnThis(),
-        lean: jest.fn().mockResolvedValue(entries),
-      };
-      Entry.find.mockReturnValue(findChain);
-      Entry.countDocuments.mockResolvedValue(2);
-
-      const { req, res } = mockReqRes({ query: { party: VALID_PARTY_ID } });
-
-      await entryController.getEntries(req, res);
-
-      expect(findChain.skip).toHaveBeenCalledWith(0); // (page 1 - 1) * limit 20
-      expect(findChain.limit).toHaveBeenCalledWith(20);
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: true,
-          entries,
-          total: 2,
-          page: 1,
-          totalPages: 1,
-        }),
-      );
-    });
-
-    test("respects custom page/limit query params", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-
-      const findChain = {
-        sort: jest.fn().mockReturnThis(),
-        skip: jest.fn().mockReturnThis(),
-        limit: jest.fn().mockReturnThis(),
-        lean: jest.fn().mockResolvedValue([]),
-      };
-      Entry.find.mockReturnValue(findChain);
-      Entry.countDocuments.mockResolvedValue(45);
-
-      const { req, res } = mockReqRes({
-        query: { party: VALID_PARTY_ID, page: "3", limit: "10" },
-      });
-
-      await entryController.getEntries(req, res);
-
-      expect(findChain.skip).toHaveBeenCalledWith(20); // (3 - 1) * 10
-      expect(findChain.limit).toHaveBeenCalledWith(10);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ page: 3, totalPages: 5 }),
-      );
-    });
-
-    test("clamps limit to a max of 50", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-      const findChain = {
-        sort: jest.fn().mockReturnThis(),
-        skip: jest.fn().mockReturnThis(),
-        limit: jest.fn().mockReturnThis(),
-        lean: jest.fn().mockResolvedValue([]),
-      };
-      Entry.find.mockReturnValue(findChain);
-      Entry.countDocuments.mockResolvedValue(0);
-
-      const { req, res } = mockReqRes({
-        query: { party: VALID_PARTY_ID, limit: "500" },
-      });
-
-      await entryController.getEntries(req, res);
-
-      expect(findChain.limit).toHaveBeenCalledWith(50);
-    });
-
-    test("clamps page to a minimum of 1", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-      const findChain = {
-        sort: jest.fn().mockReturnThis(),
-        skip: jest.fn().mockReturnThis(),
-        limit: jest.fn().mockReturnThis(),
-        lean: jest.fn().mockResolvedValue([]),
-      };
-      Entry.find.mockReturnValue(findChain);
-      Entry.countDocuments.mockResolvedValue(0);
-
-      const { req, res } = mockReqRes({
-        query: { party: VALID_PARTY_ID, page: "-5" },
-      });
-
-      await entryController.getEntries(req, res);
-
-      expect(findChain.skip).toHaveBeenCalledWith(0);
-    });
-
-    test("returns 500 when Entry.find throws", async () => {
-      Party.findOne.mockResolvedValue({ _id: VALID_PARTY_ID, user: USER_ID });
-      Entry.find.mockImplementation(() => {
-        throw new Error("boom");
-      });
-
-      const { req, res } = mockReqRes({ query: { party: VALID_PARTY_ID } });
-
-      await entryController.getEntries(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(500);
-    });
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(2);
+    expect(res.body.entries.map((e) => e.amount)).toEqual([200, 100]);
   });
 
-  // ---------------------------------------------------------------------
-  // updateEntry
-  // ---------------------------------------------------------------------
-  describe("updateEntry", () => {
-    test("returns 400 for invalid entry id", async () => {
-      const { req, res } = mockReqRes({ params: { id: "bad-id" } });
+  it("paginates the results", async () => {
+    const { token, partyId } = await setupParty();
+    for (let i = 0; i < 5; i++) await postEntry(token, partyId);
 
-      await entryController.updateEntry(req, res);
+    const res = await getEntries(token, { party: partyId, page: 3, limit: 2 });
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(Entry.findOneAndUpdate).not.toHaveBeenCalled();
-    });
-
-    test("marks entry as paid and returns 200 on success", async () => {
-      const updated = { _id: VALID_ENTRY_ID, isPaid: true };
-      Entry.findOneAndUpdate.mockResolvedValue(updated);
-
-      const { req, res } = mockReqRes({ params: { id: VALID_ENTRY_ID } });
-
-      await entryController.updateEntry(req, res);
-
-      expect(Entry.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: VALID_ENTRY_ID, user: USER_ID, isPaid: false },
-        expect.objectContaining({ isPaid: true, paidAt: expect.any(Date) }),
-        { new: true },
-      );
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ success: true, entry: updated }),
-      );
-    });
-
-    test("returns 400 when entry not found or already paid", async () => {
-      Entry.findOneAndUpdate.mockResolvedValue(null);
-
-      const { req, res } = mockReqRes({ params: { id: VALID_ENTRY_ID } });
-
-      await entryController.updateEntry(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: false,
-          message: "Entry not found or already paid.",
-        }),
-      );
-    });
-
-    test("returns 500 when findOneAndUpdate throws", async () => {
-      Entry.findOneAndUpdate.mockRejectedValue(new Error("db error"));
-
-      const { req, res } = mockReqRes({ params: { id: VALID_ENTRY_ID } });
-
-      await entryController.updateEntry(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(500);
-    });
+    expect(res.body.entries).toHaveLength(1);
+    expect(res.body.total).toBe(5);
+    expect(res.body.totalPages).toBe(3);
   });
 
-  // ---------------------------------------------------------------------
-  // deleteEntry
-  // ---------------------------------------------------------------------
-  describe("deleteEntry", () => {
-    test("returns 400 for invalid entry id", async () => {
-      const { req, res } = mockReqRes({ params: { id: "bad-id" } });
+  it("returns 404 for another user's party", async () => {
+    const { partyId } = await setupEntry();
 
-      await entryController.deleteEntry(req, res);
+    const res = await getEntries(createUser().token, { party: partyId });
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(Entry.findOneAndDelete).not.toHaveBeenCalled();
-    });
+    expect(res.status).toBe(404);
+  });
 
-    test("deletes entry and returns 200 on success", async () => {
-      Entry.findOneAndDelete.mockResolvedValue({ _id: VALID_ENTRY_ID });
+  it.each([
+    ["an invalid party id", { party: "abc" }],
+    ["a missing party id", {}],
+  ])("returns 400 for %s", async (_label, query) => {
+    const res = await getEntries(createUser().token, query);
 
-      const { req, res } = mockReqRes({ params: { id: VALID_ENTRY_ID } });
+    expect(res.status).toBe(400);
+  });
+});
 
-      await entryController.deleteEntry(req, res);
+describe("PATCH /api/entries/:id/paid", () => {
+  const pay = (token, id) =>
+    request(app).patch(`/api/entries/${id}/paid`).set(auth(token));
 
-      expect(Entry.findOneAndDelete).toHaveBeenCalledWith({
-        _id: VALID_ENTRY_ID,
-        user: USER_ID,
-      });
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: true,
-          message: "Entry deleted successfully.",
-        }),
-      );
-    });
+  it("returns 401 without a token", async () => {
+    const res = await request(app).patch(`/api/entries/${newId()}/paid`);
 
-    test("returns 404 when entry not found (wrong user or already deleted)", async () => {
-      Entry.findOneAndDelete.mockResolvedValue(null);
+    expect(res.status).toBe(401);
+  });
 
-      const { req, res } = mockReqRes({ params: { id: VALID_ENTRY_ID } });
+  it("marks the entry as paid", async () => {
+    const { token, entryId } = await setupEntry();
 
-      await entryController.deleteEntry(req, res);
+    const res = await pay(token, entryId);
 
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: false,
-          message: "Entry not Found!",
-        }),
-      );
-    });
+    expect(res.status).toBe(200);
+    const saved = await Entry.findById(entryId);
+    expect(saved.isPaid).toBe(true);
+    expect(saved.paidAt).not.toBeNull();
+  });
 
-    test("returns 500 when findOneAndDelete throws", async () => {
-      Entry.findOneAndDelete.mockRejectedValue(new Error("db error"));
+  it("returns 400 the second time and keeps paidAt", async () => {
+    const { token, entryId } = await setupEntry();
+    await pay(token, entryId);
+    const first = (await Entry.findById(entryId)).paidAt;
 
-      const { req, res } = mockReqRes({ params: { id: VALID_ENTRY_ID } });
+    const res = await pay(token, entryId);
 
-      await entryController.deleteEntry(req, res);
+    expect(res.status).toBe(400);
+    expect((await Entry.findById(entryId)).paidAt).toEqual(first);
+  });
 
-      expect(res.status).toHaveBeenCalledWith(500);
-    });
+  it("returns 404 for another user's entry", async () => {
+    const { entryId } = await setupEntry();
+
+    const res = await pay(createUser().token, entryId);
+
+    expect(res.status).toBe(404);
+    expect((await Entry.findById(entryId)).isPaid).toBe(false);
+  });
+
+  it.each([
+    ["an invalid id", "abc", 400],
+    ["an id that does not exist", newId(), 404],
+  ])("handles %s", async (_label, id, status) => {
+    const res = await pay(createUser().token, id);
+
+    expect(res.status).toBe(status);
+  });
+});
+
+describe("DELETE /api/entries/:id", () => {
+  const remove = (token, id) =>
+    request(app).delete(`/api/entries/${id}`).set(auth(token));
+
+  it("returns 401 without a token", async () => {
+    const res = await request(app).delete(`/api/entries/${newId()}`);
+
+    expect(res.status).toBe(401);
+  });
+
+  it("deletes the user's own entry", async () => {
+    const { token, entryId } = await setupEntry();
+
+    const res = await remove(token, entryId);
+
+    expect(res.status).toBe(200);
+    expect(await Entry.countDocuments()).toBe(0);
+  });
+
+  it("does not delete another user's entry", async () => {
+    const { entryId } = await setupEntry();
+
+    const res = await remove(createUser().token, entryId);
+
+    expect(res.status).toBe(404);
+    expect(await Entry.countDocuments()).toBe(1);
+  });
+
+  it.each([
+    ["an invalid id", "abc", 400],
+    ["an id that does not exist", newId(), 404],
+  ])("handles %s", async (_label, id, status) => {
+    const res = await remove(createUser().token, id);
+
+    expect(res.status).toBe(status);
   });
 });
