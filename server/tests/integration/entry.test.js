@@ -61,4 +61,18 @@ describe("POST /api/entries", () => {
     expect(res.body.entry.user).toBe(userId);
     expect(res.body.entry.isPaid).toBe(false);
   });
+
+  it.each([
+    ["amount 0", { amount: 0 }],
+    ["a decimal amount", { amount: 50.5 }],
+    ["a wrong type", { type: "ABC" }],
+    ["an invalid party id", { party: "abc" }],
+  ])("rejects %s with 400", async (_label, overrides) => {
+    const { token, partyId } = await setupParty();
+    const res = await postEntry(token, partyId, overrides);
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(await Entry.countDocuments()).toBe(0);
+  });
 });
