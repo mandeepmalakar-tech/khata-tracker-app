@@ -48,4 +48,6 @@ describe("POST /api/entries", () => {
     expect(res.body.entry.party).toBe(partyId);
     expect(await Entry.countDocuments({ user: userId })).toBe(1);
   });
+
+  it.todo("write the next test")
 });
