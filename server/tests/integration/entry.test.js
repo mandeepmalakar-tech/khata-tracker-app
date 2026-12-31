@@ -49,5 +49,16 @@ describe("POST /api/entries", () => {
     expect(await Entry.countDocuments({ user: userId })).toBe(1);
   });
 
-  it.todo("write the next test")
+  it("ignores user and isPaid sent in the body", async () => {
+    const { token, userId, partyId } = await setupParty();
+
+    const res = await postEntry(token, partyId, {
+      user: newId(),
+      isPaid: true,
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.entry.user).toBe(userId);
+    expect(res.body.entry.isPaid).toBe(false);
+  });
 });
